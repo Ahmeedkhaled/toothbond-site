@@ -597,6 +597,7 @@ a.fact-value:hover { color: var(--teal); }
 .info-phone { display: block; font-size: 1.42rem; font-weight: 650; letter-spacing: -.02em; margin-bottom: 16px; direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] .info-phone { text-align: right; }
 .num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+bdi[dir="ltr"] { white-space: nowrap; unicode-bidi: isolate; }
 html[dir="rtl"] .fact-value.num, html[dir="rtl"] .book-direct a.num { text-align: right; }
 .info-phone:hover { color: var(--mint); }
 .info-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
