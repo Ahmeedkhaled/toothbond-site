@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" role="img" aria-label="Diagram of a dental arch">
+  <defs>
+    <linearGradient id="archStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#16263f"/><stop offset="100%" stop-color="#a8853c"/>
+    </linearGradient>
+    <linearGradient id="toothFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#f4efe2"/>
+    </linearGradient>
+  </defs>
+  <path d="M82 150 C 82 -32.900000000000006, 338 -32.900000000000006, 338 150" fill="none" stroke="url(#archStroke)" stroke-width="1.5" stroke-dasharray="4 6" opacity=".45"/>
+  <g fill="url(#toothFill)" stroke="#16263f" stroke-width="1.6" stroke-linejoin="round">
+      <g transform="translate(94.0 199.9) rotate(115.0)"><rect x="-10.0" y="-14.0" width="20.0" height="28.0" rx="8.3"/></g>
+      <g transform="translate(105.1 217.7) rotate(125.0)"><rect x="-10.5" y="-14.5" width="20.9" height="28.9" rx="8.7"/></g>
+      <g transform="translate(119.5 233.4) rotate(135.0)"><rect x="-10.9" y="-14.9" width="21.8" height="29.8" rx="9.1"/></g>
+      <g transform="translate(136.6 246.7) rotate(145.0)"><rect x="-11.4" y="-15.4" width="22.8" height="30.8" rx="9.5"/></g>
+      <g transform="translate(155.9 256.9) rotate(155.0)"><rect x="-11.8" y="-15.8" width="23.7" height="31.7" rx="9.9"/></g>
+      <g transform="translate(176.9 264.0) rotate(165.0)"><rect x="-12.3" y="-16.3" width="24.6" height="32.6" rx="10.3"/></g>
+      <g transform="translate(198.8 267.6) rotate(175.0)"><rect x="-12.8" y="-16.8" width="25.5" height="33.5" rx="10.6"/></g>
+      <g transform="translate(221.2 267.6) rotate(185.0)"><rect x="-12.8" y="-16.8" width="25.5" height="33.5" rx="10.6"/></g>
+      <g transform="translate(243.1 264.0) rotate(195.0)"><rect x="-12.3" y="-16.3" width="24.6" height="32.6" rx="10.3"/></g>
+      <g transform="translate(264.1 256.9) rotate(205.0)"><rect x="-11.8" y="-15.8" width="23.7" height="31.7" rx="9.9"/></g>
+      <g transform="translate(283.4 246.7) rotate(215.0)"><rect x="-11.4" y="-15.4" width="22.8" height="30.8" rx="9.5"/></g>
+      <g transform="translate(300.5 233.4) rotate(225.0)"><rect x="-10.9" y="-14.9" width="21.8" height="29.8" rx="9.1"/></g>
+      <g transform="translate(314.9 217.7) rotate(235.0)"><rect x="-10.5" y="-14.5" width="20.9" height="28.9" rx="8.7"/></g>
+      <g transform="translate(326.0 199.9) rotate(245.0)"><rect x="-10.0" y="-14.0" width="20.0" height="28.0" rx="8.3"/></g>
+  </g>
+  <g fill="#a8853c"><circle cx="82" cy="150" r="4"/><circle cx="338" cy="150" r="4"/></g>
+</svg>
