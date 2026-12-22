@@ -68,10 +68,10 @@ button{font-family:inherit}
   font-size:.8rem;font-weight:600;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-btn{background:#ffffff1a;border:1px solid #ffffff2e;color:#fff;border-radius:10px;width:38px;height:38px;
   display:grid;place-items:center;cursor:pointer}
-.main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:18px 16px 148px}
+.main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:18px 16px 176px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
   background:rgba(255,255,255,.97);border-top:1px solid var(--line);backdrop-filter:blur(10px);
-  padding-bottom:calc(env(safe-area-inset-bottom) + 44px)}
+  padding-bottom:calc(env(safe-area-inset-bottom) + 68px)}
 .tab{border:0;background:none;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;
   color:var(--slate-soft);font-size:.72rem;font-weight:600;cursor:pointer;min-height:56px}
 .tab svg{width:22px;height:22px}
@@ -164,7 +164,7 @@ button{font-family:inherit}
 .wd label.is-on{border-color:var(--gold);color:var(--ink);background:#fdfaf2}
 
 /* ---------- toast + sheet ---------- */
-.toast{position:fixed;left:50%;bottom:calc(124px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
   background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-size:.88rem;font-weight:600;
   box-shadow:0 16px 40px rgba(4,12,22,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90vw;text-align:center}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
