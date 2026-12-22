@@ -504,6 +504,8 @@
     var byDate = {};
     rows.forEach(function (r) { if (r.user_id === person.id) { byDate[r.work_date] = r; } });
     var out = { present: 0, absent: 0, lateTimes: 0, lateMinutes: 0, chargeable: 0, days: [] };
+    /* Do not invent absences for days before the person was added to the clinic. */
+    var startISO = person.created_at ? parts(person.created_at).date : '0000-01-01';
     for (var d = 1; d <= days; d++) {
       var iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
       var wd = new Date(iso + 'T12:00:00Z').getUTCDay();
@@ -529,6 +531,7 @@
         continue;
       }
       if (iso === today) { continue; }
+      if (iso < startISO) { continue; }
       out.absent++;
       out.days.push({ date: iso, state: 'absent', late: 0 });
     }
