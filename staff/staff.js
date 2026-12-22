@@ -931,9 +931,6 @@
         stat(T('Times late'), sum.lateTimes) + stat(T('Minutes late'), sum.lateMinutes, T('min')) +
         stat(T('Hours worked'), hrs(sal.hours), T('h')) + '</div>' +
         (p.role === 'assistant' ? salaryCard(p, sal, isDoctor()) : '') +
-        '<div class="deduct"><div class="k" style="font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#8a5a20;font-weight:700">' + esc(T('Deduction this month')) + '</div>' +
-        '<div class="amt">' + esc(money(sum.deduction)) + '</div>' +
-        '<div class="calc">' + esc(calcBits.length ? calcBits.join('  +  ') : (rulesMissing ? T('No deduction rules set for this person yet.') : T('Nothing to deduct.'))) + '</div></div>' +
         dayList + '</article>';
     }).join('');
 
@@ -1315,9 +1312,7 @@
       S.staff.map(function (s) {
         var facts = '<span>' + esc(T('Login')) + ' <b>' + esc(s.username) + '</b></span>' +
           '<span>' + esc(T('Shift')) + ' <b>' + esc(String(s.shift_start).slice(0, 5)) + '</b></span>' +
-          '<span>' + esc(T('Grace')) + ' <b>' + esc(s.grace_minutes) + ' ' + esc(T('min')) + '</b></span>' +
-          '<span>' + esc(T('Late pay')) + ' <b>' + esc(money(s.late_rate_per_minute)) + esc(T('/min')) + '</b></span>' +
-          '<span>' + esc(T('Absent pay')) + ' <b>' + esc(money(s.absence_rate_per_day)) + esc(T('/day')) + '</b></span>';
+          '<span>' + esc(T('Grace')) + ' <b>' + esc(s.grace_minutes) + ' ' + esc(T('min')) + '</b></span>';
         var actions = '<button class="btn btn-ghost btn-sm" type="button" data-edit="' + esc(s.id) + '">Edit rules</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-pass="' + esc(s.id) + '">New password</button>';
         if (s.id !== S.me.id) {
@@ -1407,12 +1402,8 @@
       '<input name="shift_start" type="time" value="' + esc(String(p.shift_start || '10:00').slice(0, 5)) + '" required></label>' +
       '<label class="field"><span>Grace (minutes)</span>' +
       '<input name="grace_minutes" type="number" min="0" max="240" step="1" value="' + esc(p.grace_minutes != null ? p.grace_minutes : 10) + '"></label></div>' +
-      '<div class="field-row"><label class="field"><span>Late deduction per minute</span>' +
-      '<input name="late_rate_per_minute" type="number" min="0" step="0.5" value="' + esc(p.late_rate_per_minute != null ? p.late_rate_per_minute : 0) + '"></label>' +
-      '<label class="field"><span>Absence deduction per day</span>' +
-      '<input name="absence_rate_per_day" type="number" min="0" step="1" value="' + esc(p.absence_rate_per_day != null ? p.absence_rate_per_day : 0) + '"></label></div>' +
       '<p class="muted" style="margin:-4px 0 14px">Minutes inside the grace period are not counted as late. ' +
-      'Leave a rate at 0 if you do not deduct for it.</p>';
+      'Late and absence are reported in the month view; nothing is deducted from pay automatically.</p>';
   }
 
   function addStaffSheet() {
@@ -1441,9 +1432,7 @@
           password: f.elements.password.value,
           role: f.elements.role.value,
           shift_start: f.elements.shift_start.value,
-          grace_minutes: Number(f.elements.grace_minutes.value || 0),
-          late_rate_per_minute: Number(f.elements.late_rate_per_minute.value || 0),
-          absence_rate_per_day: Number(f.elements.absence_rate_per_day.value || 0)
+          grace_minutes: Number(f.elements.grace_minutes.value || 0)
         });
         closeSheet();
         toast('Added. Give them the login name and password.');
@@ -1484,9 +1473,7 @@
             full_name: form.elements.full_name.value.trim(),
             role: form.elements.role.value,
             shift_start: form.elements.shift_start.value,
-            grace_minutes: Number(form.elements.grace_minutes.value || 0),
-            late_rate_per_minute: Number(form.elements.late_rate_per_minute.value || 0),
-            absence_rate_per_day: Number(form.elements.absence_rate_per_day.value || 0)
+            grace_minutes: Number(form.elements.grace_minutes.value || 0)
           }
         });
         if (id === S.me.id) { S.me = (await api('tb_staff?select=*&id=eq.' + id))[0]; }
