@@ -419,6 +419,7 @@
     "Choose a day": "اختر اليوم",
     "Today": "اليوم",
     "Tomorrow": "غدًا",
+    "Yesterday": "أمس",
 
     /* ---------- the notice at the form ---------- */
     "Sending this form sends your request to the clinic right away. WhatsApp is a separate message you send after.": "إرسال هذا النموذج يوصل طلبك إلى العيادة فورًا. واتساب رسالة منفصلة ترسلها بعد ذلك.",

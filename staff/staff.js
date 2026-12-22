@@ -492,7 +492,9 @@
     return d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   }
 
-  function dayOptions(selected) {
+  function dayOptions(selected, from, to) {
+    from = typeof from === 'number' ? from : 0;
+    to = typeof to === 'number' ? to : 90;
     var parts = [];
     var have = {};
     var base = new Date();
@@ -509,16 +511,17 @@
       parts.push('<option value="" selected>' + esc(T('Choose a day')) + '</option>');
     } else {
       var inRange = false;
-      for (var k = 0; k < 91; k++) {
+      for (var k = from; k <= to; k++) {
         if (isoOf(new Date(base.getTime() + k * 86400000)) === selected) { inRange = true; break; }
       }
       if (!inRange) { push(selected, dayLabel(selected)); }
     }
-    for (var i = 0; i < 91; i++) {
+    for (var i = from; i <= to; i++) {
       var d = new Date(base.getTime() + i * 86400000);
       var text = d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
       if (i === 0) { text = T('Today') + ' \u00b7 ' + text; }
       if (i === 1) { text = T('Tomorrow') + ' \u00b7 ' + text; }
+      if (i === -1) { text = T('Yesterday') + ' \u00b7 ' + text; }
       push(isoOf(d), text);
     }
     return parts.join('');
@@ -1125,8 +1128,9 @@
         esc(rec ? rec.patient_name : (booking ? booking.patient_name : '')) + '" required></label>' +
       '<div class="field-row"><label class="field"><span>' + esc(T('Phone')) + '</span><input name="phone" type="tel" value="' +
         esc(rec ? (rec.phone || '') : (booking ? booking.phone : '')) + '"></label>' +
-      '<label class="field"><span>' + esc(T('Date')) + '</span><input name="visit_date" type="date" value="' +
-        esc(rec ? rec.visit_date : (booking && booking.preferred_date ? booking.preferred_date : (S.recDate || todayISO()))) + '"></label></div>' +
+      '<label class="field"><span>' + esc(T('Date')) + '</span><select name="visit_date">' +
+        dayOptions(rec ? rec.visit_date : (booking && booking.preferred_date ? booking.preferred_date : (S.recDate || todayISO())), -365, 30) +
+        '</select></label></div>' +
       '<label class="field"><span>' + esc(T('The case')) + '</span><input name="case_title" type="text" placeholder="' +
         esc(T('Veneers on the upper front teeth')) + '" value="' + esc(rec ? (rec.case_title || '') : (booking && booking.service ? booking.service : '')) + '"></label>' +
       '<label class="field"><span>' + esc(T('The problem they came with')) + '</span><textarea name="complaint" rows="2">' +
