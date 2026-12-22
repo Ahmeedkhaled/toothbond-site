@@ -25,6 +25,9 @@
     monthRows: [],
     month: '',
     editing: null,
+    archQuery: '',
+    archDate: null,
+    archAll: false,
     loading: false
   };
 
@@ -337,6 +340,7 @@
     inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13 6.5 5h11L20 13v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>',
     day: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
     month: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 14h2M13 14h2M9 17h2"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l1.8 2.2h8.2A1.5 1.5 0 0 1 20 9.7V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
     team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17.5" cy="10.5" r="2.2"/><path d="M15.5 19c.2-2.4 1.8-4 4-4"/></svg>'
   };
 
@@ -348,6 +352,7 @@
     ];
     if (isDoctor()) {
       tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
+      tabs.push({ id: 'archive', label: 'Case archive', icon: 'folder' });
       tabs.push({ id: 'team', label: 'Team', icon: 'team' });
     }
     var bar = $('tabbar');
@@ -379,6 +384,7 @@
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
       else if (S.tab === 'records' && isDoctor()) { await viewRecords(main); }
+      else if (S.tab === 'archive' && isDoctor()) { await viewArchive(main); }
       else if (S.tab === 'team' && isDoctor()) { await viewTeam(main); }
       window.TB_I18N.applyDom(main);
     } catch (err) {
@@ -841,6 +847,106 @@
     return '<div class="warn-band" style="margin-bottom:14px">' +
       esc(T('Deduction rules are not set for {names}. Open Team, choose the person, and add the late and absence rates.',
         { names: missing.map(function (p) { return p.full_name; }).join(', ') })) + '</div>';
+  }
+
+
+  /* ---------------- case archive (doctor) ---------------- */
+  async function viewArchive(main) {
+    var records = (await api('tb_records?select=*&order=visit_date.desc')) || [];
+    var photos = (await api('tb_record_photos?select=id,record_id')) || [];
+    var counts = {};
+    photos.forEach(function (p) { counts[p.record_id] = (counts[p.record_id] || 0) + 1; });
+
+    var q = (S.archQuery || '').trim().toLowerCase();
+    var digits = q.replace(/[^\d]/g, '');
+    var matches = function (r) {
+      if (!q) { return true; }
+      var name = (r.patient_name || '').toLowerCase();
+      var phone = (r.phone || '').replace(/[^\d]/g, '');
+      var title = (r.case_title || '').toLowerCase();
+      return name.indexOf(q) >= 0 || title.indexOf(q) >= 0 || (digits.length >= 3 && phone.indexOf(digits) >= 0);
+    };
+
+    var head = '<div class="page-head"><div><h2>' + esc(T('Case archive')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('Every case the clinic has seen, by day or by search.')) + '</div></div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="addRecordBtn">' + esc(T('Add a case')) + '</button></div>' +
+      '<div class="card card-tight"><input id="archSearch" type="search" value="' + esc(S.archQuery || '') +
+      '" placeholder="' + esc(T('Search by name or phone')) + '" autocomplete="off"></div>';
+
+    var body = '';
+    if (q) {
+      var hits = records.filter(matches);
+      body = '<div class="section-title">' + esc(T('{n} cases found', { n: String(hits.length) })) + '</div>' +
+        (hits.length ? hits.map(function (r) { return archiveCaseRow(r, counts[r.id] || 0); }).join('') :
+          '<div class="card"><div class="empty">' + esc(T('No case matches that name or number.')) + '</div></div>');
+    } else if (S.archDate) {
+      var dayCases = records.filter(function (r) { return r.visit_date === S.archDate; });
+      body = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span>' + esc(dayLabel(S.archDate)) + '</span>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="archBack">' + esc(T('All days')) + '</button></div>' +
+        (dayCases.length ? dayCases.map(function (r) { return archiveCaseRow(r, counts[r.id] || 0); }).join('') :
+          '<div class="card"><div class="empty">' + esc(T('No case on this date.')) + '</div></div>');
+    } else if (S.archAll) {
+      body = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span>' + esc(T('Every case')) + '</span>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="archByDay">' + esc(T('By day')) + '</button></div>' +
+        (records.length ? records.map(function (r) { return archiveCaseRow(r, counts[r.id] || 0, true); }).join('') :
+          '<div class="card"><div class="empty">' + esc(T('No cases yet.')) + '</div></div>');
+    } else {
+      var byDay = {};
+      records.forEach(function (r) { (byDay[r.visit_date] = byDay[r.visit_date] || []).push(r); });
+      var days = Object.keys(byDay).sort().reverse();
+      body = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<span>' + esc(T('Days')) + '</span>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="archAllBtn">' + esc(T('Every case')) + '</button></div>' +
+        (days.length ? '<div class="card card-tight">' + days.map(function (d) {
+          var n = byDay[d].length;
+          return '<button class="day-line arch-folder" type="button" data-archday="' + esc(d) + '">' +
+            '<span class="who-name">' + esc(dayLabel(d)) + '</span>' +
+            '<span class="muted">' + esc(T('{n} cases', { n: String(n) })) + '</span>' +
+            '<span class="arch-chev">&#8250;</span></button>';
+        }).join('') + '</div>' : '<div class="card"><div class="empty">' + esc(T('No cases yet.')) + '</div></div>');
+    }
+
+    main.innerHTML = head + body;
+    window.TB_I18N.applyDom(main);
+
+    var search = $('archSearch');
+    if (search) {
+      search.addEventListener('input', function () {
+        S.archQuery = search.value;
+        var pos = search.selectionStart;
+        render().then(function () {
+          var again = $('archSearch');
+          if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+        });
+      });
+    }
+    var addBtn = $('addRecordBtn');
+    if (addBtn) { addBtn.addEventListener('click', function () { recordSheet(null, null); }); }
+    var back = $('archBack');
+    if (back) { back.addEventListener('click', function () { S.archDate = null; render(); }); }
+    var allBtn = $('archAllBtn');
+    if (allBtn) { allBtn.addEventListener('click', function () { S.archAll = true; render(); }); }
+    var byDay = $('archByDay');
+    if (byDay) { byDay.addEventListener('click', function () { S.archAll = false; render(); }); }
+    Array.prototype.forEach.call(main.querySelectorAll('[data-archday]'), function (b) {
+      b.addEventListener('click', function () { S.archDate = b.getAttribute('data-archday'); render(); });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-opencase]'), function (b) {
+      b.addEventListener('click', function () { recordSheet(b.getAttribute('data-opencase'), null); });
+    });
+  }
+
+  function archiveCaseRow(r, photoCount, showDate) {
+    return '<button class="card card-tight case-row" type="button" data-opencase="' + esc(r.id) + '">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">' +
+      '<strong>' + esc(r.patient_name) + '</strong>' +
+      '<span class="muted">' + esc(showDate ? dayLabel(r.visit_date) : (r.case_title || T('Case'))) + '</span></div>' +
+      '<div class="muted" style="font-size:.85rem;margin-top:4px">' +
+      (showDate ? esc(r.case_title || T('Case')) + ' · ' : '') +
+      (photoCount ? esc(T('{n} photos', { n: String(photoCount) })) : esc(T('No photos'))) +
+      (r.phone ? ' · <span class="num">' + esc(r.phone) + '</span>' : '') + '</div></button>';
   }
 
   /* ---------------- clinic day (doctor) ---------------- */

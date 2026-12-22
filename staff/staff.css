@@ -235,3 +235,14 @@ html[dir="rtl"] .deduct .calc, html[dir="rtl"] .stat .v { text-align: right; }
 
 /* numbers keep their own direction inside Arabic lines */
 .num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* case archive */
+.arch-folder { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 4px; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.arch-folder:last-child { border-bottom: 0; }
+.arch-folder .who-name { flex: 1; font-weight: 600; }
+.arch-chev { color: var(--slate-soft); font-size: 1.1rem; line-height: 1; }
+html[dir="rtl"] .arch-chev { transform: scaleX(-1); }
+.case-row { width: 100%; text-align: start; font: inherit; color: inherit; cursor: pointer; margin-bottom: 8px; display: block; }
+.case-row:hover { border-color: var(--line-strong); }
+#archSearch { width: 100%; padding: 11px 13px; border: 1px solid var(--line-strong); border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
+#archSearch:focus { outline: 2px solid var(--mint); outline-offset: 1px; }
