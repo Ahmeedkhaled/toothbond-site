@@ -1792,7 +1792,8 @@
 
   /* ================= inventory (الجرد) — the doctor only ================= */
   async function viewInventory(main) {
-    var canEdit = isDoctor();
+    var canEdit = isDoctor() || isAssistant();
+    var canAdd = isDoctor();
     S.inv = (await api('tb_inventory?select=*&order=name.asc')) || [];
     var urls = {};
     for (var i = 0; i < S.inv.length; i++) {
@@ -1810,20 +1811,21 @@
         (canEdit ? '<div class="inv-actions">' +
           '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="1">+ ' + esc(T('Add')) + '</button>' +
-          '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' +
+          (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' : '') +
           '</div>' : '') + '</article>';
     }).join('') : '<div class="card"><div class="empty"><strong>' + esc(T('Nothing in the inventory yet')) + '</strong>' +
       esc(T('Add the materials you keep at the clinic, then add or take out as you use them.')) + '</div></div>';
 
     main.innerHTML =
       '<div class="page-head"><div><h2>' + esc(T('Inventory')) + '</h2>' +
-      '<div class="page-sub">' + esc(canEdit ? T('What is in the clinic, and every change to it.') : T('What is in the clinic.')) + '</div></div>' +
-      (canEdit ? '<button class="btn btn-primary btn-sm" type="button" id="addItemBtn">' + esc(T('Add an item')) + '</button>' : '') + '</div>' +
+      '<div class="page-sub">' + esc(isDoctor() ? T('What is in the clinic, and every change to it.') : T('What is in the clinic.')) + '</div></div>' +
+      (canAdd ? '<button class="btn btn-primary btn-sm" type="button" id="addItemBtn">' + esc(T('Add an item')) + '</button>' : '') + '</div>' +
       '<div class="note-band" style="margin-bottom:14px">' +
-      esc(canEdit ? T('Only you see this screen.') : T('Only the doctor changes the stock. Ask her if something is wrong here.')) + '</div>' +
+      esc(isDoctor() ? T('You and your assistant both see this screen. Every change is kept in the history.')
+        : T('Every change you make is kept, with your name on it.')) + '</div>' +
       body;
 
-    if (canEdit) { $('addItemBtn').addEventListener('click', addItemSheet); }
+    if (canAdd) { $('addItemBtn').addEventListener('click', addItemSheet); }
     Array.prototype.forEach.call(main.querySelectorAll('[data-move]'), function (b) {
       b.addEventListener('click', function () {
         var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-move'); })[0];
