@@ -352,7 +352,7 @@
     ];
     if (isDoctor()) {
       tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
-      tabs.push({ id: 'archive', label: 'Case archive', icon: 'folder' });
+      tabs.push({ id: 'archive', label: 'Archive', icon: 'folder' });
       tabs.push({ id: 'team', label: 'Team', icon: 'team' });
     }
     var bar = $('tabbar');

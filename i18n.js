@@ -401,6 +401,7 @@
 
     /* ---------- case archive ---------- */
     "Case archive": "أرشيف الحالات",
+    "Archive": "الأرشيف",
     "Every case the clinic has seen, by day or by search.": "كل حالة مرّت على العيادة، باليوم أو بالبحث.",
     "Search by name or phone": "ابحث بالاسم أو رقم الهاتف",
     "{n} cases found": "{n} حالة موجودة",
