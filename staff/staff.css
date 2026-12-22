@@ -169,8 +169,8 @@ button{font-family:inherit}
   box-shadow:0 16px 40px rgba(4,12,22,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90vw;text-align:center}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 .sheet{border:0;border-radius:22px;padding:0;max-width:420px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(4,12,22,.4);
-  max-height:88vh;overflow:hidden;margin:6vh auto}
-.sheet-inner{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  max-height:calc(88vh - 80px);overflow:hidden;margin:6vh auto}
+.sheet-inner{max-height:calc(88vh - 80px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet::backdrop{background:rgba(9,20,34,.5)}
 .sheet-inner{padding:20px}
 .sheet h3{font-size:1.1rem;margin-bottom:4px}
