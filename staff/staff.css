@@ -121,8 +121,8 @@ button{font-family:inherit}
 .stamp-btn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:var(--radius);
   border:1px solid var(--line-strong);background:#fff;padding:16px;cursor:pointer;min-height:72px;box-shadow:var(--shadow)}
 .stamp-btn .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:#f4f2ec;color:var(--slate)}
-.stamp-btn .lbl{font-size:1.02rem;font-weight:700}
-.stamp-btn .sub{font-size:.8rem;color:var(--slate-soft)}
+.stamp-btn .lbl{display:block;font-size:1.02rem;font-weight:700}
+.stamp-btn .sub{display:block;font-size:.8rem;color:var(--slate-soft)}
 .stamp-btn.arrived .ic{background:var(--ok-soft);color:var(--ok)}
 .stamp-btn.left .ic{background:var(--info-soft);color:var(--info)}
 .stamp-btn.absent .ic{background:var(--bad-soft);color:var(--bad)}
