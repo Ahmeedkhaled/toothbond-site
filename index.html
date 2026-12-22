@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-22 16:06 -->
+<!-- build 2026-12-22 16:21 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -839,6 +839,16 @@ a.fact-value:hover { color: var(--teal); }
   padding-bottom: 1px;
 }
 .info-link:hover { border-bottom-color: var(--deep); }
+.confirm-fallback {
+  font-size: .9rem;
+  color: var(--slate);
+  background: var(--mint-soft);
+  border-radius: 12px;
+  padding: 11px 14px;
+  margin: 0 0 4px;
+}
+.confirm-next { font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: var(--slate-soft); margin: 4px 0 10px; }
+.confirm-next strong { font-weight: 700; }
 
 </style>
 </head>
@@ -1048,6 +1058,10 @@ a.fact-value:hover { color: var(--teal); }
         <p class="slot-note">Portrait photo slot</p>
       </div>
 
+      <!-- DOCTOR SECTION: swap-ready block.
+           Everything below the name is written to be replaced when the clinic sends her CV:
+           .role = her title, the two paragraphs = what she actually does, .chips = her focus areas.
+           Portrait: drop dentist.jpg into src/assets (4:5, 800x1000 or larger) and rebuild. -->
       <div class="dentist-copy">
         <p class="eyebrow">Your dentist</p>
         <h2>Dr. Ebtehal Hassan</h2>
@@ -1308,8 +1322,9 @@ a.fact-value:hover { color: var(--teal); }
 
         <button class="btn btn-primary btn-block" type="submit">Request appointment</button>
         <p class="form-note">
-          Your details go straight to the clinic's reservations number. If WhatsApp does not open,
-          call <a href="tel:+201229705505">+20 122 970 5505</a>.
+          Pressing the button opens WhatsApp with your details already written. Send the message there and
+          we reply with a time. Nothing is booked until you hear back. If WhatsApp will not open,
+          call <a href="tel:+201229705505">0122 970 5505</a>.
         </p>
       </form>
 
@@ -1317,15 +1332,19 @@ a.fact-value:hover { color: var(--teal); }
         <div class="confirm-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        <h3>Request ready to send</h3>
+        <h3>WhatsApp is opening</h3>
         <p id="confirmSummary"></p>
+        <p class="confirm-fallback" id="confirmFallback">
+          WhatsApp should have opened in a new tab with your details written. Press send there, and we reply with a time.
+        </p>
         <div class="confirm-actions">
           <a class="btn btn-primary" id="confirmWhatsapp" href="https://wa.me/201229705505" target="_blank" rel="noopener">Send on WhatsApp</a>
           <a class="btn btn-ghost" href="tel:+201229705505">Call instead</a>
         </div>
+        <p class="confirm-next"><strong>What happens next</strong></p>
         <ol class="confirm-steps">
-          <li>We read your request and check the diary.</li>
-          <li>You get a reply with a time, by WhatsApp or a call.</li>
+          <li>You send the message in WhatsApp.</li>
+          <li>We check the diary and reply with a time, usually the same day.</li>
           <li>You confirm, and the slot is yours.</li>
         </ol>
         <button class="link-button" type="button" id="editRequest">Edit the request</button>
@@ -1398,6 +1417,7 @@ a.fact-value:hover { color: var(--teal); }
   'use strict';
 
   var CLINIC_PHONE_INTL = '201229705505';
+  var CLINIC_PHONE_DISPLAY = '0122 970 5505';
 
   /* ---------- logo slot ----------
      Drop logo.svg (or logo.png) in and it replaces the built-in monogram.
@@ -1618,9 +1638,21 @@ a.fact-value:hover { color: var(--teal); }
       ];
       if (data.notes) { lines.push('Notes: ' + data.notes); }
 
+      var waUrl = 'https://wa.me/' + CLINIC_PHONE_INTL + '?text=' + encodeURIComponent(lines.join('\n'));
       var link = document.getElementById('confirmWhatsapp');
-      if (link) {
-        link.setAttribute('href', 'https://wa.me/' + CLINIC_PHONE_INTL + '?text=' + encodeURIComponent(lines.join('\n')));
+      if (link) { link.setAttribute('href', waUrl); }
+
+      /* Hand off straight to WhatsApp with the details already written.
+         Opened inside the submit gesture so mobile browsers and popup blockers allow it. */
+      var opened = null;
+      try { opened = window.open(waUrl, '_blank'); } catch (err) { opened = null; }
+      var note = document.getElementById('confirmFallback');
+      if (note) {
+        if (!opened) {
+          note.textContent = 'Your browser blocked the WhatsApp window. Tap Send on WhatsApp below, or call ' + CLINIC_PHONE_DISPLAY + '.';
+        } else {
+          note.textContent = 'WhatsApp should have opened in a new tab with your details written. Press send there, and we reply with a time.';
+        }
       }
 
       var summary = document.getElementById('confirmSummary');
