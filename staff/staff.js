@@ -868,8 +868,10 @@
       '<div class="page-head"><div><h2>' + esc(T('Clinic day')) + '</h2>' +
       '<div class="page-sub">' + esc(T('Cases on each date. Tap a date to see the patients.')) + '</div></div>' +
       '<button class="btn btn-primary btn-sm" type="button" id="addRecordBtn">' + esc(T('Add a case')) + '</button></div>' +
-      '<div class="card card-tight"><label class="field" style="margin:0"><span>' + esc(T('Month')) + '</span>' +
-      '<input type="month" id="recMonth" value="' + esc(month) + '"></label></div>' +
+      '<div class="card card-tight month-nav">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="mPrev" aria-label="Previous month">&#8249;</button>' +
+      '<div class="month-name">' + esc(monthLabel(month)) + '</div>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="mNext" aria-label="Next month">&#8250;</button></div>' +
       '<div class="card"><div class="cal-head">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) {
         return '<span>' + esc(T(d)) + '</span>';
       }).join('') + '</div><div class="cal-grid">' + cells.join('') + '</div></div>' +
@@ -890,11 +892,15 @@
         }).join('') +
         '</div>' : '');
 
-    $('recMonth').addEventListener('change', function () {
-      S.recMonth = $('recMonth').value || month;
+    function shiftMonth(delta) {
+      var b = S.recMonth.split('-');
+      var d = new Date(Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10) - 1 + delta, 1));
+      S.recMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
       S.recDate = null;
       render();
-    });
+    }
+    $('mPrev').addEventListener('click', function () { shiftMonth(-1); });
+    $('mNext').addEventListener('click', function () { shiftMonth(1); });
     Array.prototype.forEach.call(main.querySelectorAll('[data-date]'), function (b) {
       b.addEventListener('click', function () {
         S.recDate = b.getAttribute('data-date');
