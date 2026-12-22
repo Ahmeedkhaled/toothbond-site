@@ -853,6 +853,7 @@
   /* ---------------- case archive (doctor) ---------------- */
   async function viewArchive(main) {
     var records = (await api('tb_records?select=*&order=visit_date.desc')) || [];
+    S.records = records;
     var photos = (await api('tb_record_photos?select=id,record_id')) || [];
     var counts = {};
     photos.forEach(function (p) { counts[p.record_id] = (counts[p.record_id] || 0) + 1; });
@@ -1052,6 +1053,10 @@
 
   async function recordSheet(id, booking) {
     var rec = id ? (S.records.filter(function (r) { return r.id === id; })[0] || null) : null;
+    if (id && !rec) {
+      var found = (await api('tb_records?id=eq.' + id + '&select=*')) || [];
+      rec = found[0] || null;
+    }
     var photos = [];
     if (rec) { photos = (await api('tb_record_photos?select=*&record_id=eq.' + rec.id + '&order=created_at.asc')) || []; }
     var urls = {};
