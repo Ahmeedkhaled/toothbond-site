@@ -631,7 +631,7 @@
     else if (myRow && myRow.arrived_at) { state = T('Here since {time}', { time: hhmm(myRow.arrived_at) }); }
 
     var shift = String(S.me.shift_start || '10:00').slice(0, 5);
-    var dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.tz });
+    var dateLine = new Date().toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.tz });
     var html;
 
     if (isDoctor()) {
