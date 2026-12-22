@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-22 16:21 -->
+<!-- build 2026-12-23 02:00 motion -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
 <meta name="description" content="Tooth Bond Dental Clinic is a cosmetic and restorative dental clinic in Alexandria. Veneers, composite bonding, whitening, implants and periodontal care, planned before anything begins.">
 <meta name="theme-color" content="#0c3033">
+<script>document.documentElement.classList.add('motion');</script>
 <meta property="og:title" content="Tooth Bond Dental Clinic | Alexandria">
 <meta property="og:description" content="Veneers, whitening, implants and everyday dentistry in Alexandria, planned tooth by tooth.">
 <meta property="og:type" content="website">
@@ -735,14 +736,83 @@ html[dir="rtl"] .fact-value.num, html[dir="rtl"] .book-direct a.num { text-align
 .fab-call { width: 46px; height: 46px; background: #fff; border: 1px solid var(--line-strong); color: var(--ink); }
 .fab-call:hover { background: var(--mint-soft); }
 
-/* ---------- motion ---------- */
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
-.reveal.is-in { opacity: 1; transform: none; }
+/* ---------- motion ----------
+   Opacity, transform and clip-path on small elements only: no layout work, no
+   scroll-linked painting, no library. The `motion` class is put on <html> by an
+   inline script before first paint. If that script never runs, nothing is hidden
+   and the page behaves exactly as it did before. */
+:root {
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+}
+
+@keyframes tbRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes tbPop { from { opacity: 0; transform: translateY(10px) scale(.975); } to { opacity: 1; transform: none; } }
+@keyframes tbWipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tbBrandSettle { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* the logo draws itself in: half a second, once, and it never holds up the page */
+html.motion .brand { position: relative; }
+html.motion .brand-lockup { animation: tbWipe .5s var(--ease-out) both, tbBrandSettle .5s var(--ease-out) both; }
+
+/* first screen: one sweep, readable well inside a second */
+html.motion .hero .eyebrow { animation: tbRise .5s .06s var(--ease-out) both; }
+html.motion .hero-copy h1 { animation: tbRise .55s .12s var(--ease-out) both; }
+html.motion .hero .lede { animation: tbRise .55s .19s var(--ease-out) both; }
+html.motion .hero-actions { animation: tbRise .5s .26s var(--ease-out) both; }
+html.motion .hero-chips { animation: tbRise .5s .33s var(--ease-out) both; }
+html.motion .arch-card { animation: tbPop .6s .16s var(--ease-out) both; }
+html.motion .float-card-a { animation: tbPop .5s .46s var(--ease-out) both; }
+html.motion .float-card-b { animation: tbPop .5s .54s var(--ease-out) both; }
+
+/* sections: one item after another as they come into view */
+html.motion .reveal { opacity: 0; transform: translateY(18px); }
+html.motion .reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity .5s var(--ease-out), transform .5s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+/* a section heading reads better in three beats than as one block */
+html.motion .section-head.reveal { opacity: 1; transform: none; }
+html.motion .section-head.reveal > * {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .5s var(--ease-out), transform .5s var(--ease-out);
+}
+html.motion .section-head.reveal.is-in > * { opacity: 1; transform: none; }
+html.motion .section-head.reveal > *:nth-child(2) { transition-delay: 80ms; }
+html.motion .section-head.reveal > *:nth-child(3) { transition-delay: 160ms; }
+
+/* counted numbers keep their width, so nothing shifts */
+.service-index { min-width: 2ch; font-variant-numeric: tabular-nums; }
+.step-num { font-variant-numeric: tabular-nums; }
+
+/* a heading that jumps to should not land under the sticky header */
+main > section[id] { scroll-margin-top: 92px; }
+@media (max-width: 760px) { main > section[id] { scroll-margin-top: 80px; } }
+
+/* hover and tap, only where there is a real pointer */
+@media (hover: hover) {
+  .service-card .service-index { transition: color .2s ease, transform .2s ease; }
+  .service-card:hover .service-index { color: var(--ink); transform: translateY(-1px); }
+  .why-icon { transition: transform .28s var(--ease-out), background-color .28s ease; }
+  .why-card:hover .why-icon { transform: translateY(-2px) rotate(-5deg); }
+  .work-frame img { transition: transform .6s var(--ease-out); }
+  .work-card:hover .work-frame img[data-loaded] { transform: scale(1.045); }
+  .info-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+  .info-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+}
+.btn:active, .fab:active, .lang-btn:active, .nav-toggle:active { transform: translateY(1px) scale(.99); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-  .reveal { opacity: 1; transform: none; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .001ms !important;
+    transition-delay: 0ms !important;
+  }
+  html.motion .reveal, html.motion .section-head.reveal > * { opacity: 1; transform: none; }
 }
 
 /* ---------- responsive ---------- */
@@ -1582,24 +1652,80 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   }
 
   /* ---------- reveal on scroll ---------- */
+  var REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* Numbers tick up when their card arrives. The page has no statistic figures,
+     so these are the counted markers: the treatment numbers and the step numbers.
+     Width is reserved in CSS, so a ticking number cannot move anything. */
+  function countUp(root) {
+    if (REDUCE_MOTION || !root || !root.querySelectorAll) { return; }
+    var nums = root.querySelectorAll('.service-index, .step-num');
+    Array.prototype.forEach.call(nums, function (el) {
+      if (el.getAttribute('data-counted')) { return; }
+      el.setAttribute('data-counted', '1');
+      var finalText = el.textContent;
+      var target = parseInt(finalText, 10);
+      if (!isFinite(target) || target < 1) { return; }
+      var pad = /^0\d/.test(finalText.replace(/\s/g, '')) ? 2 : 0;
+      var fmt = function (v) {
+        var s = String(v);
+        while (pad && s.length < pad) { s = '0' + s; }
+        return s;
+      };
+      var started = 0;
+      var duration = 460;
+      el.textContent = fmt(0);
+      var tick = function (now) {
+        if (!started) { started = now; }
+        var p = Math.min(1, (now - started) / duration);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = p < 1 ? fmt(Math.round(target * eased)) : finalText;
+        if (p < 1) { window.requestAnimationFrame(tick); }
+      };
+      window.requestAnimationFrame(tick);
+    });
+  }
+
   function initReveal() {
-    var targets = document.querySelectorAll('.section-head, .card, .step, .work-card, .why-card, .arch-card');
+    var targets = document.querySelectorAll('.section-head, .card, .step, .work-card, .why-card, .fact');
+    var all = Array.prototype.filter.call(targets, function (el) {
+      return !el.closest('#bookingConfirm');
+    });
+    var show = function (el) { el.classList.add('is-in'); };
+
     if (!('IntersectionObserver' in window)) {
-      Array.prototype.forEach.call(targets, function (el) { el.classList.add('is-in'); });
+      all.forEach(show);
       return;
     }
+
+    /* stagger: each item waits a little longer than the one before it in its own row */
+    var seen = new Map();
+    all.forEach(function (el) {
+      var parent = el.parentElement || document.body;
+      var n = seen.get(parent) || 0;
+      seen.set(parent, n + 1);
+      el.style.setProperty('--i', String(Math.min(n, 6)));
+      el.classList.add('reveal');
+    });
+
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
-          entry.target.classList.add('is-in');
+          show(entry.target);
           observer.unobserve(entry.target);
+          countUp(entry.target);
         }
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    Array.prototype.forEach.call(targets, function (el) {
-      el.classList.add('reveal');
-      observer.observe(el);
+
+    all.forEach(function (el) {
+      try { observer.observe(el); } catch (err) { show(el); }
     });
+
+    /* if anything above failed, the page still has to be readable */
+    window.setTimeout(function () {
+      if (!document.querySelector('.reveal.is-in')) { all.forEach(show); }
+    }, 2500);
   }
 
   /* ---------- booking form ---------- */
