@@ -1342,15 +1342,13 @@
       }).join('') + '</div></div>' +
       '<label class="field"><span>Currency</span><input id="curInput" type="text" value="' + esc((S.settings && S.settings.currency) || 'EGP') + '"></label>' +
       '<div class="section-title">Salary and shares</div>' +
-      '<div class="field-row"><label class="field"><span>Base salary in the month</span>' +
+      '<label class="field"><span>Base salary in the month</span>' +
       '<input id="rBase" type="number" min="0" step="50" inputmode="decimal" value="' + esc(moneyRules().base) + '"></label>' +
-      '<label class="field"><span>Target hours in the month</span>' +
-      '<input id="rTarget" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().target) + '"></label></div>' +
-      '<label class="field"><span>Taken off per hour short</span>' +
-      '<input id="rDeduct" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().deduct) + '"></label>' +
+      '<label class="field"><span>Hours in a full month (a working day is this divided by 26)</span>' +
+      '<input id="rTarget" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().target) + '"></label>' +
       '<label class="field"><span>Outside doctor share (%)</span>' +
       '<input id="rPct" type="number" min="0" max="100" step="1" inputmode="decimal" value="' + esc(moneyRules().pct) + '"></label>' +
-      '<p class="muted" style="margin:-4px 0 14px">These five numbers are the only place the pay rates live. Change one and every month view follows.</p>' +
+      '<p class="muted" style="margin:-4px 0 14px">These numbers are the only place the pay figures live. Nothing is deducted automatically: the month view reports the hours, and you add or deduct money yourself.</p>' +
       '<button class="btn btn-ghost btn-block" type="button" id="saveRulesBtn">Save clinic rules</button></div>';
 
     $('addStaffBtn').addEventListener('click', addStaffSheet);
@@ -1392,7 +1390,6 @@
             currency: $('curInput').value.trim().toUpperCase() || 'EGP',
             salary_base: Number($('rBase').value || 0),
             target_hours: Number($('rTarget').value || 0),
-            deduct_per_hour: Number($('rDeduct').value || 0),
             external_share_pct: Number($('rPct').value || 0),
             updated_at: new Date().toISOString()
           }
@@ -1536,7 +1533,6 @@
     return {
       base: Number(s.salary_base != null ? s.salary_base : 3700),
       target: Number(s.target_hours != null ? s.target_hours : 182),
-      deduct: Number(s.deduct_per_hour != null ? s.deduct_per_hour : 50),
       pct: Number(s.external_share_pct != null ? s.external_share_pct : 35)
     };
   }
@@ -1568,43 +1564,47 @@
     return { hours: hours, open: open };
   }
 
-  /* Working days in the month, how many have passed, and how many the person was
-     here for. A month still running cannot be "short" of its full target, and
-     someone who joined mid-month is not short of the days before they joined. */
-  function monthProgress(month, startISO) {
-    var b = month.split('-'), y = parseInt(b[0], 10), m = parseInt(b[1], 10);
-    var days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
-    var today = todayISO();
-    var from = startISO && startISO > month + '-01' ? startISO : month + '-01';
-    var total = 0, counted = 0, elapsed = 0;
-    for (var d = 1; d <= days; d++) {
-      var iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      var wd = new Date(iso + 'T12:00:00Z').getUTCDay();
-      if (workDays.indexOf(wd) === -1) { continue; }
-      total++;
-      if (iso < from) { continue; }
-      counted++;
-      if (iso <= today) { elapsed++; }
-    }
-    return { total: total, counted: counted, elapsed: elapsed, left: counted - elapsed };
+  /* What the month actually produced: hours worked, how much of the arrival was
+     late, and how much of the leaving was early. Nothing here decides money —
+     the doctor applies any bonus or deduction herself with + and −. */
+  function hourStats(person, rows, dayHours) {
+    var hours = 0, open = 0, lateH = 0, earlyH = 0, today = todayISO();
+    var start = shiftMinutes(person.shift_start);
+    var grace = Number(person.grace_minutes || 0);
+    var end = start + dayHours * 60;
+    rows.forEach(function (r) {
+      if (r.user_id !== person.id) { return; }
+      if (r.arrived_at && r.left_at) {
+        var h = (new Date(r.left_at).getTime() - new Date(r.arrived_at).getTime()) / 3600000;
+        if (h > 0) { hours += h; }
+      } else if (r.arrived_at) {
+        /* No leaving time: the day still counts, at a full day, or at the time
+           since they arrived if the day is today. */
+        open++;
+        if (r.work_date === today) {
+          var el = (Date.now() - new Date(r.arrived_at).getTime()) / 3600000;
+          hours += Math.max(0, Math.min(dayHours, el));
+        } else {
+          hours += dayHours;
+        }
+      }
+      if (r.arrived_at) {
+        var am = parts(r.arrived_at).minutes;
+        if (am > start + grace) { lateH += (am - start - grace) / 60; }
+      }
+      if (r.left_at) {
+        var lm = parts(r.left_at).minutes;
+        if (lm < end) { earlyH += (end - lm) / 60; }
+      }
+    });
+    return { hours: hours, open: open, lateH: lateH, earlyH: earlyH };
   }
 
   function salaryFor(person, rows, month) {
     var R = moneyRules();
-    var startISO = person.created_at ? parts(person.created_at).date : null;
-    var prog = monthProgress(month, startISO);
-    var running = month === todayISO().slice(0, 7);
-    /* Mid-month the target is scaled to the days that have actually passed. */
-    var span = running ? prog.elapsed : prog.counted;
-    var target = prog.total ? Math.round(R.target * (span / prog.total) * 10) / 10 : R.target;
     var dayHours = Math.round((R.target / 26) * 10) / 10;
-    var w = hoursOf(rows, person.id, dayHours);
+    var w = hourStats(person, rows, dayHours);
     var hours = Math.round(w.hours * 100) / 100;
-    var diff = Math.round((hours - target) * 100) / 100;
-    /* Only the shortfall is automatic. Anything above the target is the doctor's
-       call, added with the + button. */
-    var hoursMoney = diff < 0 ? Math.round(diff * R.deduct * 100) / 100 : 0;
     var adds = 0, deducts = 0, entries = [];
     (S.adj || []).forEach(function (a) {
       if (a.user_id !== person.id) { return; }
@@ -1612,26 +1612,20 @@
       if (a.kind === 'add') { adds += Number(a.amount || 0); } else { deducts += Number(a.amount || 0); }
       entries.push(a);
     });
-    var net = Math.round((R.base + hoursMoney + adds - deducts) * 100) / 100;
+    var net = Math.round((R.base + adds - deducts) * 100) / 100;
     return {
-      hours: hours, open: w.open, dayHours: dayHours, diff: diff, hoursMoney: hoursMoney,
-      adds: adds, deducts: deducts, net: net,
-      base: R.base, target: target, fullTarget: R.target, running: running,
-      daysLeft: prog.left, deduct: R.deduct, entries: entries
+      hours: hours, open: w.open, lateH: w.lateH, earlyH: w.earlyH, dayHours: dayHours,
+      adds: adds, deducts: deducts, net: net, base: R.base, entries: entries
     };
   }
 
   function salaryCard(person, sum, canEdit) {
-    var line = sum.diff === 0 ? T('exactly on target')
-      : sum.diff > 0 ? T('{n} hours above target', { n: hrs(sum.diff) })
-        : T('{n} hours short', { n: hrs(-sum.diff) });
     return '<div class="pay">' +
       '<div class="pay-top"><span class="pk">' + esc(T('Salary this month')) + '</span>' +
       '<span class="pamt">' + esc(money(sum.net)) + '</span></div>' +
-      '<div class="pay-sub">' + esc(T('{h} hours of {t}', { h: hrs(sum.hours), t: hrs(sum.target) })) + ' · ' + esc(line) + '</div>' +
+      '<div class="pay-sub">' + esc(T('{h} hours worked', { h: hrs(sum.hours) })) + ' · ' +
+      esc(T('{h} h late', { h: hrs(sum.lateH) })) + ' · ' + esc(T('{h} h left early', { h: hrs(sum.earlyH) })) + '</div>' +
       (sum.open ? '<div class="pay-sub">' + esc(T('{n} day(s) had no leaving time, counted at {h} hours', { n: sum.open, h: hrs(sum.dayHours) })) + '</div>' : '') +
-      (sum.running ? '<div class="pay-sub">' + esc(T('The month is not over: {n} working day(s) left, {h} hours for the whole month.',
-        { n: sum.daysLeft, h: hrs(sum.fullTarget) })) + '</div>' : '') +
       '<div class="pay-actions">' +
       '<button class="btn btn-ghost btn-sm" type="button" data-saldet="' + esc(person.id) + '">' + esc(T('Details')) + '</button>' +
       (canEdit
@@ -1648,17 +1642,9 @@
   function salarySheet(person, sum, month) {
     var lines = '';
     lines += payRow(T('Base salary'), money(sum.base));
-    lines += payRow(T('Hours worked'), hrs(sum.hours) + ' / ' + hrs(sum.target));
-    if (sum.running) {
-      lines += payRow(T('Target up to today'), hrs(sum.target) + ' · ' + T('{h} hours for the whole month', { h: hrs(sum.fullTarget) }));
-    }
-    if (sum.diff < 0) {
-      lines += payRow(T('{n} hours short of target', { n: hrs(-sum.diff) }) + ' × ' + money(sum.deduct), '− ' + money(-sum.hoursMoney));
-    } else if (sum.diff > 0) {
-      lines += payRow(T('{n} hours above target', { n: hrs(sum.diff) }) + ' · ' + T('no automatic bonus'), '—');
-    } else {
-      lines += payRow(T('On target, nothing added or taken'), money(0));
-    }
+    lines += payRow(T('Hours worked'), hrs(sum.hours) + ' ' + T('h'));
+    lines += payRow(T('Late arrivals'), hrs(sum.lateH) + ' ' + T('h'));
+    lines += payRow(T('Left early'), hrs(sum.earlyH) + ' ' + T('h'));
     if (sum.adds) { lines += payRow(T('Added by hand'), '+ ' + money(sum.adds)); }
     if (sum.deducts) { lines += payRow(T('Deducted by hand'), '− ' + money(sum.deducts)); }
     lines += payRow(T('Net this month'), money(sum.net), 'is-total');
@@ -1675,8 +1661,9 @@
 
     var form = sheet(
       '<h3>' + esc(T('Salary')) + ' · ' + esc(person.full_name) + '</h3>' +
-      '<p class="lede">' + esc(monthLabel(month)) + ' · ' + esc(T('how this number was reached')) + '</p>' +
+      '<p class="lede">' + esc(monthLabel(month)) + ' · ' + esc(T('what the month produced')) + '</p>' +
       '<div class="calc-lines">' + lines + '</div>' +
+      '<p class="muted" style="margin:10px 0 0">' + esc(T('Nothing is deducted automatically. Any bonus or deduction is added by hand and stays in the history.')) + '</p>' +
       '<div class="section-title">' + esc(T('Added and deducted by hand')) + '</div>' +
       '<div class="hist-list">' + histHtml + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:14px">' +

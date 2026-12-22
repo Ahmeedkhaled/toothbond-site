@@ -452,6 +452,14 @@
 
     /* ---------- salaries ---------- */
     "Salary this month": "الراتب هذا الشهر",
+    "{h} hours worked": "{h} ساعة عمل",
+    "{h} h late": "تأخير {h} ساعة",
+    "{h} h left early": "انصراف مبكر {h} ساعة",
+    "Late arrivals": "ساعات التأخير",
+    "Left early": "ساعات الانصراف المبكر",
+    "what the month produced": "اللي الشهر ده أنتجه",
+    "Nothing is deducted automatically. Any bonus or deduction is added by hand and stays in the history.": "مفيش أي خصم تلقائي. أي بونص أو خصم بتضيفه بإيدك ويفضل في السجل.",
+    "Hours in a full month (a working day is this divided by 26)": "ساعات الشهر الكامل (يوم العمل = الرقم ÷ 26)",
     "exactly on target": "بالظبط على الهدف",
     "{n} hours above target": "زيادة {n} ساعة عن الهدف",
     "{n} hours short": "ناقص {n} ساعة",
