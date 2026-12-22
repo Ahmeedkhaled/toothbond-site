@@ -945,7 +945,6 @@
       '<button class="btn btn-ghost btn-sm" type="button" id="monPrev" aria-label="Previous month">&#8249;</button>' +
       '<div class="month-name">' + esc(monthLabel(month)) + '</div>' +
       '<button class="btn btn-ghost btn-sm" type="button" id="monNext" aria-label="Next month">&#8250;</button></div>' +
-      (rulesMissingNote(people) ) +
       (isDoctor() ? payCard : '') +
       body;
 
@@ -1989,14 +1988,15 @@
     };
   }
 
-  function extFacts(t) {
+  function extFacts(t, showClinic) {
+    var clinic = showClinic === false ? '' :
+      '<div><span class="pk">' + esc(T('Net for the clinic')) + '</span>' +
+      '<div class="net-amt is-clinic">' + esc(money(t.clinicNet)) + '</div></div>';
     return '<div class="stat-grid" style="margin-top:12px">' +
       stat(T('Cases'), t.cases) + stat(T('Case value'), money(t.caseCost)) +
       stat(T('Share {pct}%', { pct: t.pct }), money(t.share)) + stat(T('Materials'), money(t.matTotal)) + '</div>' +
-      '<div class="net-row"><div><span class="pk">' + esc(T('Net for the doctor')) + '</span>' +
-      '<div class="net-amt">' + esc(money(t.docNet)) + '</div></div>' +
-      '<div><span class="pk">' + esc(T('Net for the clinic')) + '</span>' +
-      '<div class="net-amt is-clinic">' + esc(money(t.clinicNet)) + '</div></div></div>';
+      '<div class="net-row"><div><span class="pk">' + esc(T(showClinic === false ? 'Your net' : 'Net for the doctor')) + '</span>' +
+      '<div class="net-amt">' + esc(money(t.docNet)) + '</div></div>' + clinic + '</div>';
   }
 
   async function viewWaste(main) {
@@ -2208,7 +2208,7 @@
       '<input id="extCost" type="number" min="0" step="1" inputmode="decimal" value="' + esc(mine ? mine.cost_per_case : 0) + '"></label>' +
       '<button class="btn btn-primary btn-block" type="button" id="extSaveCases">' + esc(T('Save')) + '</button></div>' +
       '<div class="card"><div class="section-title" style="margin-top:0">' + esc(monthLabel(month)) + '</div>' +
-      extFacts(t) + '</div>';
+      extFacts(t, false) + '</div>';
 
     Array.prototype.forEach.call(main.querySelectorAll('[data-stamp]'), function (b) {
       b.addEventListener('click', async function () {
@@ -2257,7 +2257,7 @@
       '<button class="btn btn-primary btn-sm" type="button" id="extMatBtn">' + esc(T('Add a material')) + '</button></div>' +
       '<div class="card">' + list + '</div>' +
       '<div class="card"><div class="section-title" style="margin-top:0">' + esc(monthLabel(month)) + '</div>' +
-      extFacts(t) + '</div>';
+      extFacts(t, false) + '</div>';
     main.querySelector('#extMatBtn').addEventListener('click', function () { materialSheet(S.me, true); });
   }
 

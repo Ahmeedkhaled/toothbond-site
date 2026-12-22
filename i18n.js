@@ -555,6 +555,7 @@
     "Share {pct}%": "النسبة {pct}%",
     "Materials": "الماتيريال",
     "Net for the doctor": "صافي الدكتور",
+    "Your net": "صافي مستحقاتك",
     "Net for the clinic": "صافي العيادة",
     "External doctor · own cases and materials only": "دكتور خارجي · حالاته وماتيرياله فقط",
     "External doctor (own cases and materials only)": "دكتور خارجي (حالاته وماتيرياله فقط)",
