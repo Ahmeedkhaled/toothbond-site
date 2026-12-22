@@ -464,7 +464,7 @@
           });
           var who = S.bookings.filter(function (x) { return x.id === id; })[0];
           await audit(st === 'done' ? 'seen' : st === 'confirmed' ? 'confirm' : 'cancel', 'booking', id,
-            who ? who.patient_name + ' · ' + who.preferred_date + (who.preferred_time ? ' ' + who.preferred_time : '') : '');
+            who ? who.patient_name + ' · ' + (who.preferred_date ? dayLabel(who.preferred_date) : '') + (who.preferred_time ? ' ' + who.preferred_time : '') : '');
           toast(st === 'done' ? T('Booking marked as seen.') : st === 'confirmed' ? T('Booking confirmed.') : T('Booking cancelled.'));
           await render();
         } catch (err) {
@@ -584,7 +584,7 @@
       }
       try {
         await api('tb_bookings?id=eq.' + id, { method: 'PATCH', prefer: 'return=minimal', body: patch });
-        await audit('edit', 'booking', id, b.patient_name + ' · ' + (b.preferred_date || '') + ' ' + (b.preferred_time || '') +
+        await audit('edit', 'booking', id, b.patient_name + ' · ' + (b.preferred_date ? dayLabel(b.preferred_date) : '') + ' ' + (b.preferred_time || '') +
           (day && day !== b.preferred_date ? ' → ' + day + ' ' + (time || '') : (time && time !== b.preferred_time ? ' → ' + time : '')));
         closeSheet();
         toast(T('Request saved.'));
@@ -621,7 +621,7 @@
           method: 'PATCH', prefer: 'return=minimal',
           body: { status: 'confirmed', handled_by: S.me.id, handled_at: new Date().toISOString() }
         });
-        await audit('confirm', 'booking', id, b.patient_name + ' · ' + (b.preferred_date || '') + ' ' + (b.preferred_time || '') +
+        await audit('confirm', 'booking', id, b.patient_name + ' · ' + (b.preferred_date ? dayLabel(b.preferred_date) : '') + ' ' + (b.preferred_time || '') +
           (changed ? ' (time changed from ' + (b.orig_date || b.preferred_date) + ' ' + (b.orig_time || b.preferred_time) + ')' : ''));
         toast(T('Booking confirmed.'));
         closeSheet();
@@ -1408,7 +1408,7 @@
     var body = rows.length ? rows.map(function (r) {
       var d = new Date(r.created_at);
       var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
-        d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+        d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false });
       return '<div class="audit-row"><div><strong>' + esc(r.actor_name || '') + '</strong> · ' +
         esc(T(ACTIONS[r.action] || r.action)) + '</div>' +
         '<div class="muted" style="font-size:.82rem">' + esc(r.detail || '') + '</div>' +
