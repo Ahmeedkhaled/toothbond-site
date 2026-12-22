@@ -340,7 +340,10 @@
       { id: 'day', label: 'My day', icon: 'day' },
       { id: 'month', label: 'Month', icon: 'month' }
     ];
-    if (isDoctor()) { tabs.push({ id: 'team', label: 'Team', icon: 'team' }); }
+    if (isDoctor()) {
+      tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
+      tabs.push({ id: 'team', label: 'Team', icon: 'team' });
+    }
     var bar = $('tabbar');
     bar.innerHTML = tabs.map(function (t) {
       return '<button class="tab' + (S.tab === t.id ? ' is-on' : '') + '" type="button" data-tab="' + t.id + '">' +
@@ -369,6 +372,7 @@
       if (S.tab === 'bookings') { await viewBookings(main); }
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
+      else if (S.tab === 'records' && isDoctor()) { await viewRecords(main); }
       else if (S.tab === 'team' && isDoctor()) { await viewTeam(main); }
       window.TB_I18N.applyDom(main);
     } catch (err) {
@@ -410,6 +414,24 @@
         render();
       });
     });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-confirm]'), function (btn) {
+      btn.addEventListener('click', function () { confirmSheet(btn.getAttribute('data-confirm')); });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-edit]'), function (btn) {
+      btn.addEventListener('click', function () { editBookingSheet(btn.getAttribute('data-edit')); });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-del]'), function (btn) {
+      btn.addEventListener('click', async function () {
+        var id = btn.getAttribute('data-del');
+        var row = S.bookings.filter(function (x) { return x.id === id; })[0];
+        if (!confirm(T('Delete the request from {name} for good?', { name: row ? row.patient_name : '' }))) { return; }
+        try {
+          await api('tb_bookings?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
+          toast(T('Request deleted.'));
+          await render();
+        } catch (err) { toast(err.message); }
+      });
+    });
     Array.prototype.forEach.call(main.querySelectorAll('[data-status]'), function (b) {
       b.addEventListener('click', async function () {
         var id = b.getAttribute('data-id');
@@ -431,8 +453,15 @@
     });
   }
 
+  function dayLabel(iso) {
+    if (!iso) { return ''; }
+    var d = new Date(iso + 'T12:00:00Z');
+    if (isNaN(d.getTime())) { return iso; }
+    return d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  }
+
   function bookingCard(b) {
-    var dayTxt = b.preferred_day_text || b.preferred_date || 'Any day';
+    var dayTxt = b.preferred_date ? dayLabel(b.preferred_date) : (b.preferred_day_text || '');
     var statusText = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New') : b.status === 'confirmed' ? T('Confirmed') : T('Cancelled');
     var pill = '<span class="pill pill-' + esc(b.status) + '">' + esc(statusText) + '</span>';
     var waText = 'Hello ' + b.patient_name + ', this is Tooth Bond clinic about your appointment request.';
@@ -440,13 +469,17 @@
       '?text=' + encodeURIComponent(waText);
     var actions = [];
     if (b.status !== 'confirmed' && b.status !== 'done') {
-      actions.push('<button class="btn btn-gold btn-sm" type="button" data-status="confirmed" data-id="' + esc(b.id) + '">' + esc(T('Confirm')) + '</button>');
+      actions.push('<button class="btn btn-gold btn-sm" type="button" data-confirm="' + esc(b.id) + '">' + esc(T('Confirm')) + '</button>');
     }
+    actions.push('<button class="btn btn-ghost btn-sm" type="button" data-edit="' + esc(b.id) + '">' + esc(T('Edit')) + '</button>');
     if (b.status !== 'done') {
       actions.push('<button class="btn btn-ghost btn-sm" type="button" data-status="done" data-id="' + esc(b.id) + '">' + esc(T('Mark seen')) + '</button>');
     }
     if (b.status !== 'cancelled' && b.status !== 'done') {
       actions.push('<button class="btn btn-ghost btn-sm" type="button" data-status="cancelled" data-id="' + esc(b.id) + '">' + esc(T('Cancel')) + '</button>');
+    }
+    if (isDoctor()) {
+      actions.push('<button class="btn btn-danger btn-sm" type="button" data-del="' + esc(b.id) + '">' + esc(T('Delete')) + '</button>');
     }
     return '<article class="card booking">' +
       '<div class="booking-top"><div><div class="booking-name">' + esc(b.patient_name) + '</div>' +
@@ -461,6 +494,107 @@
       '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' +
       '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' +
       actions.join('') + '</div></article>';
+  }
+
+  /* ---------------- editing and confirming a request ---------------- */
+  function bookingMessage(b, changed) {
+    var day = b.preferred_date ? dayLabel(b.preferred_date) : (b.preferred_day_text || '');
+    var time = b.preferred_time || '';
+    var when = day + (time ? ' · ' + T(time) : '');
+    if (changed) {
+      var was = (b.orig_date ? dayLabel(b.orig_date) : '') + (b.orig_time ? ' · ' + T(b.orig_time) : '');
+      return T('Hello {name}, your appointment at Tooth Bond is confirmed for {when}. The time was changed from {was}. Please reply if this works for you.',
+        { name: b.patient_name, when: when, was: was });
+    }
+    return T('Hello {name}, your appointment at Tooth Bond is confirmed for {when}. Please reply if this works for you.',
+      { name: b.patient_name, when: when });
+  }
+
+  function waLink(phone, text) {
+    var digits = String(phone || '').replace(/[^\d]/g, '').replace(/^0/, '20');
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
+  }
+
+  function editBookingSheet(id) {
+    var b = S.bookings.filter(function (x) { return x.id === id; })[0];
+    if (!b) { return; }
+    var form = sheet(
+      '<h3>' + esc(T('Change the request')) + '</h3><p class="lede">' + esc(b.patient_name) + ' · ' + esc(T('Phone')) + ' ' + esc(b.phone) + '</p>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Preferred day')) + '</span>' +
+      '<input name="day" type="date" value="' + esc(b.preferred_date || '') + '"></label>' +
+      '<label class="field"><span>' + esc(T('Preferred time')) + '</span>' +
+      '<select name="time">' + ['Any time', 'Morning', 'Afternoon', 'Evening'].map(function (t) {
+        return '<option value="' + esc(t) + '"' + (b.preferred_time === t ? ' selected' : '') + '>' + esc(T(t)) + '</option>';
+      }).join('') + '</select></label></div>' +
+      '<label class="field"><span>' + esc(T('Anything we should know?')) + '</span>' +
+      '<textarea name="notes" rows="3">' + esc(b.notes || '') + '</textarea></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      var day = form.elements.day.value || null;
+      var time = form.elements.time.value;
+      var patch = {
+        preferred_date: day,
+        preferred_time: time,
+        preferred_day_text: day ? dayLabel(day) : null,
+        notes: form.elements.notes.value.trim() || null,
+        edited_at: new Date().toISOString()
+      };
+      if (!b.orig_date && !b.orig_time && ((day && day !== b.preferred_date) || (time && time !== b.preferred_time))) {
+        patch.orig_date = b.preferred_date;
+        patch.orig_time = b.preferred_time;
+      }
+      try {
+        await api('tb_bookings?id=eq.' + id, { method: 'PATCH', prefer: 'return=minimal', body: patch });
+        closeSheet();
+        toast(T('Request saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+  }
+
+  function confirmSheet(id) {
+    var b = S.bookings.filter(function (x) { return x.id === id; })[0];
+    if (!b) { return; }
+    var changed = Boolean(b.orig_date || b.orig_time);
+    var text = bookingMessage(b, changed);
+    var form = sheet(
+      '<h3>' + esc(T('Confirm this booking')) + '</h3>' +
+      '<p class="lede">' + esc(T('The message is written. Send it to the patient on WhatsApp with one tap, then the booking is confirmed.')) + '</p>' +
+      '<div class="booking-notes" style="margin-bottom:14px" dir="auto">' + esc(text) + '</div>' +
+      (changed ? '<p class="warn-band" style="margin-bottom:12px">' + esc(T('The time was changed, so the message says so.')) + '</p>' : '') +
+      '<div style="display:grid;gap:8px">' +
+      '<a class="btn btn-gold btn-block" id="waSend" href="' + esc(waLink(b.phone, text)) + '" target="_blank" rel="noopener">' + esc(T('Send on WhatsApp and confirm')) + '</a>' +
+      '<button class="btn btn-ghost btn-block" type="button" id="confirmOnly">' + esc(T('Confirm without sending')) + '</button>' +
+      '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '</div>'
+    );
+    var done = false;
+    async function markConfirmed() {
+      if (done) { return; }
+      done = true;
+      try {
+        await api('tb_bookings?id=eq.' + id, {
+          method: 'PATCH', prefer: 'return=minimal',
+          body: { status: 'confirmed', handled_by: S.me.id, handled_at: new Date().toISOString() }
+        });
+        toast(T('Booking confirmed.'));
+        closeSheet();
+        await render();
+      } catch (err) { done = false; toast(err.message); }
+    }
+    form.querySelector('#waSend').addEventListener('click', function () { markConfirmed(); });
+    form.querySelector('#confirmOnly').addEventListener('click', function () { markConfirmed(); });
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
   }
 
   /* ---------------- my day ---------------- */
@@ -695,6 +829,210 @@
     return '<div class="warn-band" style="margin-bottom:14px">' +
       esc(T('Deduction rules are not set for {names}. Open Team, choose the person, and add the late and absence rates.',
         { names: missing.map(function (p) { return p.full_name; }).join(', ') })) + '</div>';
+  }
+
+  /* ---------------- clinic day (doctor) ---------------- */
+  async function viewRecords(main) {
+    var month = S.recMonth || todayISO().slice(0, 7);
+    S.recMonth = month;
+    var from = month + '-01', to = month + '-31';
+    var records = (await api('tb_records?select=*&visit_date=gte.' + from + '&visit_date=lte.' + to + '&order=visit_date.desc')) || [];
+    var books = (await api('tb_bookings?select=id,patient_name,phone,preferred_date,preferred_time,service,status&preferred_date=gte.' + from + '&preferred_date=lte.' + to)) || [];
+    S.records = records;
+
+    var counts = {}, bookCounts = {};
+    records.forEach(function (r) { counts[r.visit_date] = (counts[r.visit_date] || 0) + 1; });
+    books.forEach(function (b) { if (b.preferred_date) { bookCounts[b.preferred_date] = (bookCounts[b.preferred_date] || 0) + 1; } });
+
+    var bits = month.split('-'), y = parseInt(bits[0], 10), m = parseInt(bits[1], 10);
+    var first = new Date(Date.UTC(y, m - 1, 1));
+    var daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    var lead = first.getUTCDay();
+    var today = todayISO();
+    var sel = S.recDate || (month === today.slice(0, 7) ? today : null);
+
+    var cells = [];
+    for (var i = 0; i < lead; i++) { cells.push('<span class="cal-cell is-empty"></span>'); }
+    for (var d = 1; d <= daysInMonth; d++) {
+      var iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var n = counts[iso] || 0;
+      cells.push('<button class="cal-cell' + (iso === today ? ' is-today' : '') + (iso === sel ? ' is-sel' : '') + '" type="button" data-date="' + iso + '">' +
+        '<span class="cal-n">' + d + '</span>' +
+        (n ? '<span class="cal-c">' + n + '</span>' : '') + '</button>');
+    }
+
+    var dayRecords = sel ? records.filter(function (r) { return r.visit_date === sel; }) : [];
+    var dayBooks = sel ? books.filter(function (b) { return b.preferred_date === sel && b.status !== 'cancelled'; }) : [];
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Clinic day')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('Cases on each date. Tap a date to see the patients.')) + '</div></div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="addRecordBtn">' + esc(T('Add a case')) + '</button></div>' +
+      '<div class="card card-tight"><label class="field" style="margin:0"><span>' + esc(T('Month')) + '</span>' +
+      '<input type="month" id="recMonth" value="' + esc(month) + '"></label></div>' +
+      '<div class="card"><div class="cal-head">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) {
+        return '<span>' + esc(T(d)) + '</span>';
+      }).join('') + '</div><div class="cal-grid">' + cells.join('') + '</div></div>' +
+      (sel ? '<div class="section-title">' + esc(dayLabel(sel)) + '</div>' +
+        '<div class="card">' +
+        (dayRecords.length || dayBooks.length ? '' : '<div class="empty">' + esc(T('Nothing recorded on this date.')) + '</div>') +
+        dayRecords.map(function (r) {
+          return '<button class="day-line" type="button" data-record="' + esc(r.id) + '">' +
+            '<span class="who-name">' + esc(r.patient_name) + '</span>' +
+            '<span class="muted">' + esc(r.case_title || T('Case')) + '</span>' +
+            '<span class="pill pill-present">' + esc(T('Record')) + '</span></button>';
+        }).join('') +
+        dayBooks.map(function (b) {
+          return '<div class="day-line">' +
+            '<span class="who-name">' + esc(b.patient_name) + '</span>' +
+            '<span class="muted">' + esc(T('Booking request')) + ' · ' + esc(b.preferred_time ? T(b.preferred_time) : '') + '</span>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-newrecord="' + esc(b.id) + '">' + esc(T('Open a case')) + '</button></div>';
+        }).join('') +
+        '</div>' : '');
+
+    $('recMonth').addEventListener('change', function () {
+      S.recMonth = $('recMonth').value || month;
+      S.recDate = null;
+      render();
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-date]'), function (b) {
+      b.addEventListener('click', function () {
+        S.recDate = b.getAttribute('data-date');
+        render();
+      });
+    });
+    $('addRecordBtn').addEventListener('click', function () { recordSheet(null, null); });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-record]'), function (b) {
+      b.addEventListener('click', function () { recordSheet(b.getAttribute('data-record'), null); });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-newrecord]'), function (b) {
+      b.addEventListener('click', function () {
+        var booking = books.filter(function (x) { return x.id === b.getAttribute('data-newrecord'); })[0];
+        recordSheet(null, booking);
+      });
+    });
+  }
+
+  async function photoUrl(path) {
+    var tok = await token();
+    var res = await fetch(CFG.url + '/storage/v1/object/sign/clinic-records/' + path, {
+      method: 'POST',
+      headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 3600 })
+    });
+    var j = {};
+    try { j = await res.json(); } catch (e) {}
+    if (!j.signedURL) { return null; }
+    return CFG.url + '/storage/v1' + j.signedURL;
+  }
+
+  async function recordSheet(id, booking) {
+    var rec = id ? (S.records.filter(function (r) { return r.id === id; })[0] || null) : null;
+    var photos = [];
+    if (rec) { photos = (await api('tb_record_photos?select=*&record_id=eq.' + rec.id + '&order=created_at.asc')) || []; }
+    var urls = {};
+    for (var i = 0; i < photos.length; i++) { urls[photos[i].id] = await photoUrl(photos[i].storage_path); }
+
+    var form = sheet(
+      '<h3>' + esc(rec ? rec.patient_name : T('New case')) + '</h3>' +
+      '<p class="lede">' + esc(rec ? dayLabel(rec.visit_date) : T('The record stays on the date you choose.')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Full name')) + '</span><input name="patient_name" type="text" value="' +
+        esc(rec ? rec.patient_name : (booking ? booking.patient_name : '')) + '" required></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Phone')) + '</span><input name="phone" type="tel" value="' +
+        esc(rec ? (rec.phone || '') : (booking ? booking.phone : '')) + '"></label>' +
+      '<label class="field"><span>' + esc(T('Date')) + '</span><input name="visit_date" type="date" value="' +
+        esc(rec ? rec.visit_date : (booking && booking.preferred_date ? booking.preferred_date : (S.recDate || todayISO()))) + '"></label></div>' +
+      '<label class="field"><span>' + esc(T('The case')) + '</span><input name="case_title" type="text" placeholder="' +
+        esc(T('Veneers on the upper front teeth')) + '" value="' + esc(rec ? (rec.case_title || '') : (booking && booking.service ? booking.service : '')) + '"></label>' +
+      '<label class="field"><span>' + esc(T('The problem they came with')) + '</span><textarea name="complaint" rows="2">' +
+        esc(rec ? (rec.complaint || '') : (booking && booking.notes ? booking.notes : '')) + '</textarea></label>' +
+      '<label class="field"><span>' + esc(T('Notes')) + '</span><textarea name="notes" rows="3">' +
+        esc(rec ? (rec.notes || '') : '') + '</textarea></label>' +
+      (rec ? '<div class="section-title">' + esc(T('Photos')) + '</div>' +
+        '<div class="photo-grid">' + photos.map(function (p) {
+          return '<figure class="photo"><img src="' + esc(urls[p.id] || '') + '" alt="">' +
+            '<button class="photo-x" type="button" data-delphoto="' + esc(p.id) + '" data-path="' + esc(p.storage_path) + '">&times;</button></figure>';
+        }).join('') + '</div>' +
+        '<label class="btn btn-ghost btn-block" style="margin:10px 0">' + esc(T('Add a photo')) +
+        '<input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none"></label>' : '') +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Close')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+
+    var fileInput = form.querySelector('#photoInput');
+    if (fileInput) {
+      fileInput.addEventListener('change', async function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) { return; }
+        try {
+          toast(T('Uploading…'));
+          var tok = await token();
+          var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          var path = rec.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+          var up = await fetch(CFG.url + '/storage/v1/object/clinic-records/' + path, {
+            method: 'POST',
+            headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok, 'Content-Type': file.type || 'image/jpeg' },
+            body: file
+          });
+          if (!up.ok) { throw new Error(T('The photo did not upload.')); }
+          await api('tb_record_photos', { method: 'POST', prefer: 'return=minimal', body: { record_id: rec.id, storage_path: path } });
+          closeSheet();
+          toast(T('Photo added.'));
+          await render();
+          recordSheet(rec.id, null);
+        } catch (err) { toast(err.message); }
+      });
+    }
+    Array.prototype.forEach.call(form.querySelectorAll('[data-delphoto]'), function (b) {
+      b.addEventListener('click', async function () {
+        var pid = b.getAttribute('data-delphoto');
+        var path = b.getAttribute('data-path');
+        try {
+          await api('tb_record_photos?id=eq.' + pid, { method: 'DELETE', prefer: 'return=minimal' });
+          var tok = await token();
+          await fetch(CFG.url + '/storage/v1/object/clinic-records/' + path, {
+            method: 'DELETE', headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok }
+          });
+          closeSheet();
+          await render();
+          recordSheet(rec.id, null);
+        } catch (err) { toast(err.message); }
+      });
+    });
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      var body = {
+        patient_name: form.elements.patient_name.value.trim(),
+        phone: form.elements.phone.value.trim() || null,
+        visit_date: form.elements.visit_date.value || todayISO(),
+        case_title: form.elements.case_title.value.trim() || null,
+        complaint: form.elements.complaint.value.trim() || null,
+        notes: form.elements.notes.value.trim() || null,
+        updated_at: new Date().toISOString()
+      };
+      try {
+        if (rec) {
+          await api('tb_records?id=eq.' + rec.id, { method: 'PATCH', prefer: 'return=minimal', body: body });
+        } else {
+          body.booking_id = booking ? booking.id : null;
+          body.created_by = S.me.id;
+          await api('tb_records', { method: 'POST', prefer: 'return=minimal', body: body });
+        }
+        closeSheet();
+        toast(T('Saved.'));
+        S.recDate = body.visit_date;
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
   }
 
   /* ---------------- team (doctor) ---------------- */
