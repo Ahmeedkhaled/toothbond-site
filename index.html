@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<!-- build 2026-12-22 15:57 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
+<meta name="description" content="Tooth Bond Dental Clinic is a cosmetic and restorative dental clinic in Alexandria. Veneers, composite bonding, whitening, implants and periodontal care, planned before anything begins.">
+<meta name="theme-color" content="#0c3033">
+<meta property="og:title" content="Tooth Bond Dental Clinic | Alexandria">
+<meta property="og:description" content="Veneers, whitening, implants and everyday dentistry in Alexandria, planned tooth by tooth.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon-toothbond.png" sizes="512x512" type="image/png">
+<link rel="icon" href="favicon-toothbond.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="favicon-toothbond.png">
+<style>
+/* Tooth Bond Clinic - styles
+   Logical properties throughout so an Arabic (RTL) build needs no rewrite. */
+
+:root {
+  --ink: #0d1b30;
+  --ink-2: #16263f;
+  --deep: #16263f;
+  --teal: #a8853c;
+  --mint: #d9b96a;
+  --mint-soft: #f7f0dc;
+  --ivory: #faf8f3;
+  --paper: #ffffff;
+  --slate: #56606e;
+  --slate-soft: #7b8492;
+  --line: #e6e3da;
+  --line-strong: #d8d3c6;
+  --radius: 22px;
+  --radius-sm: 14px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(12, 48, 51, .05), 0 8px 24px rgba(12, 48, 51, .05);
+  --shadow-md: 0 2px 6px rgba(12, 48, 51, .06), 0 18px 44px rgba(12, 48, 51, .08);
+  --shadow-lg: 0 30px 70px rgba(12, 48, 51, .16);
+  --wrap: 1160px;
+  --gutter: 22px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+img, svg { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+
+h1, h2, h3, h4 {
+  margin: 0 0 .5em;
+  font-weight: 650;
+  letter-spacing: -.022em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+h1 { font-size: clamp(2.15rem, 5.2vw, 3.65rem); letter-spacing: -.03em; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+h3 { font-size: 1.14rem; letter-spacing: -.012em; }
+h4 { font-size: .95rem; letter-spacing: -.01em; }
+p { margin: 0 0 1em; }
+p:last-child { margin-bottom: 0; }
+
+.wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--ink);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 0 0 10px 0;
+}
+.skip-link:focus { inset-inline-start: 0; }
+
+:focus-visible {
+  outline: 2.5px solid var(--teal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: .98rem;
+  letter-spacing: -.01em;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+  white-space: nowrap;
+}
+.btn-sm { padding: 10px 18px; font-size: .92rem; }
+.btn-block { width: 100%; }
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(12, 48, 51, .18);
+}
+.btn-primary:hover { background: var(--ink-2); transform: translateY(-1px); box-shadow: 0 14px 30px rgba(12, 48, 51, .22); }
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.btn-ghost:hover { border-color: var(--ink); background: rgba(12, 48, 51, .03); }
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--deep);
+  border-bottom: 1.5px solid rgba(15, 74, 76, .28);
+  padding-bottom: 2px;
+}
+.link-arrow::after { content: "\2192"; transition: transform .2s ease; }
+.link-arrow:hover::after { transform: translateX(3px); }
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+.eyebrow-light { color: var(--mint); }
+
+/* ---------- header ---------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.site-header.is-stuck {
+  border-bottom-color: var(--line);
+  box-shadow: 0 6px 24px rgba(12, 48, 51, .06);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 76px;
+}
+
+.brand { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+.brand-logo { height: 40px; width: auto; max-width: 190px; object-fit: contain; }
+.brand-fallback { display: none; }
+.brand-fallback svg { display: block; }
+.brand.is-fallback .brand-logo { display: none; }
+.brand.is-fallback .brand-fallback { display: inline-block; }
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.05; }
+.brand-name { font-weight: 700; font-size: 1.06rem; letter-spacing: -.02em; }
+.brand-sub {
+  font-size: .66rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--slate-soft);
+  margin-top: 3px;
+}
+
+.site-nav { display: flex; align-items: center; gap: 26px; margin-inline-start: auto; }
+.site-nav a {
+  font-size: .94rem;
+  font-weight: 550;
+  color: var(--slate);
+  position: relative;
+  padding-block: 6px;
+}
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--teal);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .22s ease;
+  border-radius: 2px;
+}
+.site-nav a:hover { color: var(--ink); }
+.site-nav a:hover::after, .site-nav a.is-active::after { transform: scaleX(1); }
+.site-nav a.is-active { color: var(--ink); }
+
+.header-actions { display: flex; align-items: center; gap: 14px; }
+.phone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+}
+.phone-link:hover { background: var(--mint-soft); }
+.phone-link svg { color: var(--teal); }
+
+.nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+}
+.nav-toggle span {
+  position: absolute;
+  inset-inline: 12px;
+  height: 2px;
+  background: var(--ink);
+  border-radius: 2px;
+  transition: transform .22s ease, opacity .18s ease;
+}
+.nav-toggle span:nth-child(1) { top: 15px; }
+.nav-toggle span:nth-child(2) { top: 21px; }
+.nav-toggle span:nth-child(3) { top: 27px; }
+.nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  padding-block: clamp(44px, 6vw, 82px) clamp(40px, 5vw, 68px);
+  background:
+    radial-gradient(1100px 520px at 78% -8%, rgba(217, 185, 106, .34), transparent 62%),
+    radial-gradient(760px 420px at 4% 8%, rgba(168, 133, 60, .10), transparent 60%),
+    linear-gradient(180deg, #fcfaf5 0%, #ffffff 68%);
+  overflow: hidden;
+}
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1.06fr .94fr;
+  gap: clamp(30px, 5vw, 64px);
+  align-items: center;
+}
+.hero-copy h1 { margin-bottom: .38em; max-width: 15ch; }
+.lede {
+  font-size: clamp(1rem, 1.15vw, 1.1rem);
+  color: var(--slate);
+  max-width: 46ch;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 28px 26px; }
+.hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hero-chips li {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--deep);
+  background: rgba(255, 255, 255, .8);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  padding: 7px 14px;
+}
+
+.hero-visual { position: relative; }
+.arch-card {
+  margin: 0;
+  background: linear-gradient(160deg, #ffffff 0%, #f7f3e9 100%);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 26px 26px 22px;
+  box-shadow: var(--shadow-md);
+}
+.arch-img { width: 100%; height: auto; }
+.arch-card figcaption {
+  margin-top: 14px;
+  font-size: .84rem;
+  line-height: 1.5;
+  color: var(--slate);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.float-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 11px 15px;
+  box-shadow: var(--shadow-sm);
+  font-size: .8rem;
+  line-height: 1.35;
+}
+.float-card strong { display: block; font-size: .86rem; font-weight: 650; }
+.float-card span { color: var(--slate); }
+.float-card-a { inset-inline-start: -18px; bottom: 58px; }
+.float-card-b { inset-inline-end: -10px; top: 34px; }
+.float-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 4px rgba(168, 133, 60, .16);
+  flex-shrink: 0;
+}
+.float-mark {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--deep);
+  background: var(--mint-soft);
+  border-radius: 9px;
+  padding: 5px 7px;
+}
+
+/* ---------- facts strip ---------- */
+.facts { border-block: 1px solid var(--line); background: var(--ivory); }
+.facts-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  padding-block: 20px;
+}
+.fact { display: flex; flex-direction: column; gap: 2px; }
+.fact-label {
+  font-size: .68rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--slate-soft);
+  font-weight: 700;
+}
+.fact-value { font-weight: 600; font-size: .96rem; }
+a.fact-value:hover { color: var(--teal); }
+
+/* ---------- section shell ---------- */
+.section { padding-block: clamp(56px, 7vw, 104px); }
+.section-tint { background: var(--ivory); }
+.section-dark {
+  background:
+    radial-gradient(900px 460px at 82% 0%, rgba(168, 133, 60, .38), transparent 62%),
+    linear-gradient(160deg, #0d1b30 0%, #16263f 100%);
+  color: #f4f1e8;
+}
+.section-dark h2, .section-dark h3 { color: #fff; }
+.section-dark p { color: rgba(238, 246, 244, .78); }
+
+.section-head { max-width: 720px; margin-bottom: clamp(32px, 4vw, 52px); }
+.section-head-narrow { max-width: 620px; }
+.section-lede { color: var(--slate); font-size: 1.02rem; }
+
+.grid { display: grid; gap: 20px; }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------- services ---------- */
+.service-card { display: flex; flex-direction: column; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.service-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--line-strong); }
+.service-index {
+  display: inline-block;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--teal);
+  margin-bottom: 14px;
+}
+.service-card h3 { margin-bottom: .45em; }
+.service-card p { color: var(--slate); font-size: .95rem; margin-bottom: 18px; }
+.ticks { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 7px; }
+.ticks li {
+  position: relative;
+  padding-inline-start: 22px;
+  font-size: .87rem;
+  color: var(--ink);
+}
+.ticks li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: .42em;
+  width: 12px;
+  height: 7px;
+  border-inline-start: 2px solid var(--teal);
+  border-bottom: 2px solid var(--teal);
+  transform: rotate(-45deg);
+  border-radius: 1px;
+}
+
+/* ---------- dentist ---------- */
+.dentist-inner {
+  display: grid;
+  grid-template-columns: .82fr 1.18fr;
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+}
+.dentist-portrait { position: relative; }
+.portrait-slot {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background:
+    radial-gradient(120% 90% at 30% 12%, rgba(217, 185, 106, .55), transparent 60%),
+    linear-gradient(160deg, #f4f1e8 0%, #e9e2cf 100%);
+  display: grid;
+  place-items: center;
+}
+.portrait-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portrait-slot img:not([data-loaded]) { display: none; }
+.portrait-initials {
+  font-size: clamp(2.6rem, 7vw, 4rem);
+  font-weight: 650;
+  letter-spacing: -.04em;
+  color: rgba(12, 48, 51, .34);
+}
+.slot-note {
+  margin: 10px 0 0;
+  font-size: .74rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--slate-soft);
+  text-align: center;
+}
+.dentist-copy .role {
+  font-size: .98rem;
+  font-weight: 600;
+  color: var(--teal);
+  margin-bottom: 1.1em;
+}
+.dentist-copy p { color: var(--slate); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 22px 0 26px; padding: 0; }
+.chips li {
+  font-size: .82rem;
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  padding: 6px 13px;
+}
+
+/* ---------- why ---------- */
+.why-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.why-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--mint-soft);
+  color: var(--deep);
+  margin-bottom: 16px;
+}
+.why-card h3 { font-size: 1.03rem; }
+.why-card p { color: var(--slate); font-size: .9rem; }
+
+/* ---------- steps ---------- */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  counter-reset: step;
+}
+.step {
+  position: relative;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: .9rem;
+  margin-bottom: 16px;
+}
+.step h3 { font-size: 1.02rem; margin-bottom: .4em; }
+.step p { font-size: .89rem; margin: 0; }
+
+/* ---------- work ---------- */
+.work-grid { align-items: start; }
+.work-card { margin: 0; }
+.work-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background:
+    linear-gradient(135deg, rgba(217, 185, 106, .42) 0%, rgba(230, 244, 240, .9) 45%, rgba(255, 255, 255, .9) 100%);
+  display: grid;
+  place-items: center;
+}
+.work-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.work-frame img:not([data-loaded]) { display: none; }
+.frame-placeholder {
+  font-size: .72rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(12, 48, 51, .42);
+  border: 1px dashed rgba(12, 48, 51, .22);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, .55);
+}
+.work-card figcaption { padding-top: 14px; display: grid; gap: 3px; }
+.work-card figcaption strong { font-weight: 650; font-size: .97rem; }
+.work-card figcaption span { font-size: .86rem; color: var(--slate); }
+.work-note {
+  margin-top: 26px;
+  font-size: .88rem;
+  color: var(--slate);
+}
+.work-note a { color: var(--deep); border-bottom: 1px solid rgba(15, 74, 76, .3); }
+
+/* ---------- location ---------- */
+.info-card h3 { font-size: .78rem; letter-spacing: .13em; text-transform: uppercase; color: var(--slate-soft); margin-bottom: 12px; }
+.info-main { font-size: 1.16rem; font-weight: 650; letter-spacing: -.015em; margin-bottom: 8px; }
+.info-sub { font-size: .9rem; color: var(--slate); margin-bottom: 10px; }
+.info-help { font-size: .82rem; color: var(--slate-soft); }
+.tag {
+  display: inline-block;
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--teal);
+  background: var(--mint-soft);
+  border-radius: 6px;
+  padding: 3px 7px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.info-card-cta { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: var(--shadow-md); }
+.info-card-cta h3 { color: rgba(255, 255, 255, .62); }
+.info-card-cta .info-help { color: rgba(255, 255, 255, .6); }
+.info-phone { display: block; font-size: 1.42rem; font-weight: 650; letter-spacing: -.02em; margin-bottom: 16px; direction: ltr; unicode-bidi: isolate; }
+.info-phone:hover { color: var(--mint); }
+.info-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.info-card-cta .btn-primary { background: var(--mint); color: var(--ink); box-shadow: none; }
+.info-card-cta .btn-primary:hover { background: #e6cd94; }
+.info-card-cta .btn-ghost { border-color: rgba(255, 255, 255, .28); color: #fff; }
+.info-card-cta .btn-ghost:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .5); }
+
+/* ---------- booking ---------- */
+.book-inner {
+  display: grid;
+  grid-template-columns: .92fr 1.08fr;
+  gap: clamp(28px, 5vw, 60px);
+  align-items: start;
+}
+.book-copy h2 { max-width: 14ch; }
+.book-copy p { color: var(--slate); }
+.book-points { list-style: none; margin: 24px 0 28px; padding: 0; display: grid; gap: 10px; }
+.book-points li { position: relative; padding-inline-start: 26px; font-size: .94rem; }
+.book-points li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: .38em;
+  width: 15px;
+  height: 8px;
+  border-inline-start: 2px solid var(--teal);
+  border-bottom: 2px solid var(--teal);
+  transform: rotate(-45deg);
+}
+.book-direct { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: .95rem; color: var(--slate); }
+.book-direct a { font-weight: 650; color: var(--ink); border-bottom: 1.5px solid var(--mint); direction: ltr; unicode-bidi: isolate; }
+
+.book-form { display: grid; gap: 16px; padding: clamp(22px, 3vw, 32px); }
+.field { display: grid; gap: 6px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field label { font-size: .85rem; font-weight: 600; color: var(--ink); }
+.optional { font-weight: 400; color: var(--slate-soft); font-size: .8rem; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  font: inherit;
+  font-size: .96rem;
+  color: var(--ink);
+  background: #fcfbf8;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.field textarea { resize: vertical; min-height: 84px; }
+.field input::placeholder, .field textarea::placeholder { color: #9aa3ae; }
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(168, 133, 60, .12);
+}
+.field.has-error input, .field.has-error select { border-color: #b04a34; background: #fdf7f4; }
+.field-error { margin: 0; font-size: .8rem; color: #a8432c; min-height: 0; }
+.field-error:empty { display: none; }
+.form-note { font-size: .79rem; color: var(--slate-soft); text-align: center; margin: 2px 0 0; }
+.form-note a { color: var(--deep); border-bottom: 1px solid rgba(15, 74, 76, .3); }
+
+.book-confirm { padding: clamp(24px, 3vw, 34px); }
+.confirm-mark {
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--mint-soft);
+  color: var(--deep);
+  margin-bottom: 16px;
+}
+.book-confirm h3 { margin-bottom: .4em; }
+.book-confirm > p { color: var(--slate); font-size: .95rem; }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 22px; }
+.confirm-steps { margin: 0 0 20px; padding-inline-start: 20px; display: grid; gap: 8px; font-size: .9rem; color: var(--slate); }
+.confirm-steps li::marker { color: var(--teal); font-weight: 700; }
+.link-button {
+  background: none; border: none; padding: 0;
+  font-size: .9rem; font-weight: 600; color: var(--deep);
+  border-bottom: 1.5px solid rgba(15, 74, 76, .28);
+  cursor: pointer;
+}
+
+/* ---------- footer ---------- */
+.site-footer { background: #081426; color: rgba(255, 255, 255, .72); padding-top: clamp(46px, 5vw, 68px); }
+.footer-inner {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 32px;
+  padding-bottom: 40px;
+}
+.footer-brand p { font-size: .9rem; margin: 14px 0 10px; max-width: 30ch; }
+.footer-ig { font-weight: 600; color: var(--mint); font-size: .92rem; }
+.brand-mark-sm { min-width: 34px; min-height: 34px; }
+.brand-mark-sm .brand-logo { height: 34px; }
+.footer-col { display: grid; gap: 9px; align-content: start; }
+.footer-col h4 { color: #fff; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+.footer-col a { font-size: .9rem; color: rgba(255, 255, 255, .72); }
+.footer-col a:hover { color: #fff; }
+.footer-muted { font-size: .84rem; color: rgba(255, 255, 255, .42); }
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 18px 26px;
+  border-top: 1px solid rgba(255, 255, 255, .1);
+  font-size: .82rem;
+}
+.footer-bottom p { margin: 0; }
+
+/* ---------- floating ---------- */
+.floating-actions {
+  position: fixed;
+  inset-inline-end: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fab {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg);
+  transition: transform .18s ease, background-color .18s ease;
+}
+.fab:hover { transform: translateY(-2px); }
+.fab-book { background: var(--ink); color: #fff; font-weight: 650; font-size: .92rem; padding: 13px 22px; }
+.fab-call { width: 46px; height: 46px; background: #fff; border: 1px solid var(--line-strong); color: var(--ink); }
+.fab-call:hover { background: var(--mint-soft); }
+
+/* ---------- motion ---------- */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.is-in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1080px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .steps { grid-template-columns: repeat(2, 1fr); }
+  .header-inner { gap: 18px; }
+  .site-nav { gap: 18px; }
+  .phone-link span { display: none; }
+  .phone-link { padding: 10px; }
+}
+
+@media (max-width: 940px) {
+  .hero-inner { grid-template-columns: 1fr; }
+  .hero-copy h1 { max-width: 20ch; }
+  .hero-visual { max-width: 520px; }
+  .float-card-a { inset-inline-start: 8px; bottom: 24px; }
+  .float-card-b { inset-inline-end: 0; top: 12px; }
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .dentist-inner { grid-template-columns: 1fr; }
+  .dentist-portrait { max-width: 340px; }
+  .book-inner { grid-template-columns: 1fr; }
+  .footer-inner { grid-template-columns: 1fr 1fr; gap: 26px; }
+}
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  :root { --gutter: 18px; }
+  .header-inner { min-height: 66px; }
+  .site-nav {
+    position: absolute;
+    inset-inline: 12px;
+    top: calc(100% + 6px);
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow-md);
+    padding: 8px;
+  }
+  .site-nav.is-open { display: flex; }
+  .site-nav a { padding: 13px 12px; border-radius: 10px; font-size: 1rem; }
+  .site-nav a::after { display: none; }
+  .site-nav a:hover { background: var(--ivory); }
+  .nav-toggle { display: block; }
+  .header-actions .btn-sm { display: none; }
+  .brand-logo { height: 34px; max-width: 150px; }
+  .brand-name { font-size: 1rem; }
+  .facts-inner { grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+  .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  .field-row { grid-template-columns: 1fr; }
+  .footer-inner { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; }
+  .floating-actions { inset-inline-end: 14px; bottom: 14px; }
+  .fab-book { padding: 12px 20px; }
+  .arch-card { padding: 18px; border-radius: 24px; }
+  .float-card { font-size: .74rem; padding: 9px 12px; }
+  .float-card strong { font-size: .8rem; }
+  .float-card-a { inset-inline-start: 0; bottom: 14px; }
+  .float-card-b { display: none; }
+}
+
+@media (max-width: 400px) {
+  .hero-actions .btn { width: 100%; }
+  .work-note { font-size: .84rem; }
+}
+
+/* ---------- navy header and gold wordmark (brand: navy + gold) ---------- */
+.site-header { background: rgba(13, 27, 48, .92); border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.site-header.is-stuck { background: #0d1b30; border-bottom-color: rgba(255, 255, 255, .1); box-shadow: 0 10px 30px rgba(8, 20, 38, .28); }
+.brand-logo { height: 42px; width: 42px; border-radius: 11px; }
+.brand-name { color: #d9b96a; font-weight: 700; letter-spacing: .1em; font-size: 1rem; text-transform: uppercase; }
+.brand-sub { color: rgba(255, 255, 255, .5); letter-spacing: .18em; font-size: .6rem; }
+.site-nav a { color: rgba(255, 255, 255, .74); }
+.site-nav a:hover, .site-nav a.is-active { color: #fff; }
+.site-nav a::after { background: #d9b96a; }
+.phone-link { color: #fff; }
+.phone-link svg { color: #d9b96a; }
+.phone-link:hover { background: rgba(255, 255, 255, .08); }
+.site-header .btn-primary { background: #d9b96a; color: #0d1b30; box-shadow: 0 8px 22px rgba(217, 185, 106, .22); }
+.site-header .btn-primary:hover { background: #e6cd94; box-shadow: 0 12px 26px rgba(217, 185, 106, .28); }
+.nav-toggle { background: transparent; border-color: rgba(255, 255, 255, .22); }
+.nav-toggle span { background: #fff; }
+@media (max-width: 760px) {
+  .site-nav { background: #0d1b30; border-color: rgba(255, 255, 255, .12); box-shadow: 0 20px 40px rgba(8, 20, 38, .4); }
+  .site-nav a { color: rgba(255, 255, 255, .82); }
+  .site-nav a:hover { background: rgba(255, 255, 255, .06); }
+  .brand-logo { height: 36px; width: 36px; }
+}
+.footer-brand .brand-logo { height: 40px; width: 40px; }
+.info-link {
+  display: inline-block;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--deep);
+  border-bottom: 1.5px solid rgba(138, 106, 38, .35);
+  padding-bottom: 1px;
+}
+.info-link:hover { border-bottom-color: var(--deep); }
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="siteHeader">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Tooth Bond Clinic, home">
+      <span class="brand-mark" data-logo-slot>
+        <!-- The clinic's own mark, cropped from the clinic logo onto its navy field. -->
+        <img class="brand-logo" src="logo-toothbond.png" alt="Tooth Bond Dental Clinic" width="42" height="42" data-logo>
+        <span class="brand-fallback" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="42" height="42" focusable="false">
+            <rect width="40" height="40" rx="11" fill="#0d1b30"/>
+            <path d="M20 8.2c-3.3 0-4.5 2.1-7 2.1-2.4 0-5.2-1-5.2 4.1 0 4.2 2.1 6.4 3.1 9.5.8 2.5 1.1 8.9 3.3 8.9 1.6 0 1.5-5.1 2.8-5.1s1.1 5.1 2.8 5.1c2.2 0 2.5-6.4 3.3-8.9 1-3.1 3.1-5.3 3.1-9.5 0-5.1-2.8-4.1-5.2-4.1-2.5 0-3.7-2.1-7-2.1z" fill="#d9b96a"/>
+          </svg>
+        </span>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">Tooth Bond</span>
+        <span class="brand-sub">Dental clinic &middot; Alexandria</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" id="siteNav" aria-label="Main">
+      <a href="#services">Services</a>
+      <a href="#dentist">Your dentist</a>
+      <a href="#visit">Your visit</a>
+      <a href="#work">Work</a>
+      <a href="#location">Location</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="phone-link" href="tel:+201229705505">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.6 3h3l1.4 4-2 1.3a11 11 0 0 0 5.7 5.7l1.3-2 4 1.4v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 4.6 5.2 2 2 0 0 1 6.6 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <span>0122 970 5505</span>
+      </a>
+      <a class="btn btn-primary btn-sm" href="#book">Book an appointment</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Alexandria, Egypt</p>
+        <h1>Veneers, whitening and implants, planned tooth by tooth.</h1>
+        <p class="lede">
+          Tooth Bond is a cosmetic and restorative dental clinic in Alexandria. Every case starts with
+          photographs, an examination and a written plan, so you know what will happen, how long it takes
+          and what it costs before anything begins.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#book">Book an appointment</a>
+          <a class="btn btn-ghost" href="tel:+201229705505">Call the clinic</a>
+        </div>
+        <ul class="hero-chips">
+          <li>Same-day whitening</li>
+          <li>Minimally invasive veneers</li>
+          <li>Implant and gum care</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="false">
+        <figure class="arch-card">
+          <img class="arch-img" src="arch-toothbond.svg" alt="Diagram of an upper dental arch, each tooth marked separately" width="420" height="300">
+          <figcaption>Every tooth is charted and photographed on its own, so the plan can be as small as the case allows.</figcaption>
+        </figure>
+        <div class="float-card float-card-a">
+          <span class="float-dot"></span>
+          <div>
+            <strong>Plan first</strong>
+            <span>Options and cost in writing</span>
+          </div>
+        </div>
+        <div class="float-card float-card-b">
+          <span class="float-mark">01</span>
+          <div>
+            <strong>Photographs and a scan</strong>
+            <span>Before any preparation</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick facts strip -->
+  <section class="facts" aria-label="Clinic at a glance">
+    <div class="wrap facts-inner">
+      <div class="fact">
+        <span class="fact-label">Where</span>
+        <span class="fact-value">Al-Azarita, Alexandria</span>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Reservations</span>
+        <a class="fact-value" href="tel:+201229705505">+20 122 970 5505</a>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Cases posted</span>
+        <a class="fact-value" href="https://www.instagram.com/tooth_bond_/" target="_blank" rel="noopener">@tooth_bond_</a>
+      </div>
+      <div class="fact">
+        <span class="fact-label">Languages</span>
+        <span class="fact-value">Arabic and English</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services -->
+  <section class="section" id="services">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">What we do</p>
+        <h2>Six treatments, done properly, in one clinic.</h2>
+        <p class="section-lede">
+          Most patients arrive for one thing and leave with a plan for the whole mouth. These are the
+          treatments we carry out here, start to finish, without sending you to a second clinic for the
+          next step.
+        </p>
+      </div>
+
+      <div class="grid grid-3">
+        <article class="card service-card">
+          <span class="service-index">01</span>
+          <h3>Porcelain and indirect veneers</h3>
+          <p>Prepared as conservatively as the result allows, with a mock-up you see and approve before any tooth is touched.</p>
+          <ul class="ticks">
+            <li>Smile design with photographs</li>
+            <li>Mock-up before preparation</li>
+            <li>Shade matched to your face</li>
+          </ul>
+        </article>
+
+        <article class="card service-card">
+          <span class="service-index">02</span>
+          <h3>Composite bonding and composite veneers</h3>
+          <p>Built by hand, layer by layer, in a single visit. Nothing is removed that does not need to be, and repairs stay possible.</p>
+          <ul class="ticks">
+            <li>Single visit</li>
+            <li>Reversible in most cases</li>
+            <li>Repairable if it chips</li>
+          </ul>
+        </article>
+
+        <article class="card service-card">
+          <span class="service-index">03</span>
+          <h3>Teeth whitening</h3>
+          <p>In-clinic whitening with a result you see the same day, plus trays to keep the shade where you want it afterwards.</p>
+          <ul class="ticks">
+            <li>Same-day result</li>
+            <li>Gum protection during the session</li>
+            <li>Home trays to maintain</li>
+          </ul>
+        </article>
+
+        <article class="card service-card">
+          <span class="service-index">04</span>
+          <h3>Dental implants</h3>
+          <p>Placed and restored here, with the crown shaped to match the teeth around it rather than to a standard mould.</p>
+          <ul class="ticks">
+            <li>Assessment with a scan</li>
+            <li>Placed and restored in-house</li>
+            <li>Reviewed while it heals</li>
+          </ul>
+        </article>
+
+        <article class="card service-card">
+          <span class="service-index">05</span>
+          <h3>Gum and periodontal care</h3>
+          <p>Gum health comes first when it decides the result. Treatment, contouring and follow-up, before cosmetic work starts.</p>
+          <ul class="ticks">
+            <li>Gum assessment at consultation</li>
+            <li>Gingivectomy and contouring</li>
+            <li>Maintenance appointments</li>
+          </ul>
+        </article>
+
+        <article class="card service-card">
+          <span class="service-index">06</span>
+          <h3>Root canals and restorations</h3>
+          <p>The root treatment and the final filling or crown are planned together, so the tooth is finished rather than left open.</p>
+          <ul class="ticks">
+            <li>Endodontic treatment</li>
+            <li>Final restoration planned at the start</li>
+            <li>Reviewed after it settles</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Your dentist -->
+  <section class="section section-tint" id="dentist">
+    <div class="wrap dentist-inner">
+      <div class="dentist-portrait">
+        <div class="portrait-slot" data-photo-slot="dentist">
+          <img src="dentist.jpg" alt="Dr. Ebtehal Hassan" data-photo>
+          <span class="portrait-initials" aria-hidden="true">IH</span>
+        </div>
+        <p class="slot-note">Portrait photo slot</p>
+      </div>
+
+      <div class="dentist-copy">
+        <p class="eyebrow">Your dentist</p>
+        <h2>Dr. Ebtehal Hassan</h2>
+        <p class="role">Perio, implant, biomimetic and cosmetic dentist</p>
+        <p>
+          Ebtehal works across three areas that usually get split between clinics: the gums, the implant
+          and the cosmetic result. In practice that means a case can be assessed, treated and finished
+          here, in the order that protects the tooth, rather than in the order that is quickest.
+        </p>
+        <p>
+          Her cases in the clinic's own posts run from gum contouring before veneers to composite bonding
+          in a single visit, and she photographs each stage so the patient can see what changed.
+        </p>
+        <ul class="chips">
+          <li>Veneers</li>
+          <li>Composite bonding</li>
+          <li>Implants</li>
+          <li>Periodontics</li>
+          <li>Whitening</li>
+        </ul>
+        <a class="link-arrow" href="#book">Book with Dr. Ebtehal</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why -->
+  <section class="section" id="why">
+    <div class="wrap">
+      <div class="section-head section-head-narrow">
+        <p class="eyebrow">Why patients come back</p>
+        <h2>The plan comes before the drill.</h2>
+      </div>
+      <div class="grid grid-4">
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 5h16M4 12h10M4 19h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>You see the plan first</h3>
+          <p>Photographs, a scan where it matters, the options and the cost, written down before treatment starts.</p>
+        </article>
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 3.5v5c0 4.4-3 7.6-7 9.5-4-1.9-7-5.1-7-9.5v-5L12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 12.2l2.4 2.4 4.4-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>As little tooth removed as possible</h3>
+          <p>Where a composite or a smaller preparation gives the same result, that is what we do.</p>
+        </article>
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>One clinic, start to finish</h3>
+          <p>The assessment, the treatment and the follow-up happen in the same place, with the same notes.</p>
+        </article>
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16v10H9l-5 4V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 10h7M8.5 13h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Explained in Arabic or English</h3>
+          <p>Ask for the plan and the aftercare in whichever language is clearer for you.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- How a visit works -->
+  <section class="section section-dark" id="visit">
+    <div class="wrap">
+      <div class="section-head section-head-narrow">
+        <p class="eyebrow eyebrow-light">Your visit</p>
+        <h2>Four steps, and you know where you are in all of them.</h2>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num">1</span>
+          <h3>Message or call</h3>
+          <p>Tell us what bothers you and when you can come. If you have a photograph of the tooth, send it, it saves a visit.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">2</span>
+          <h3>Consultation</h3>
+          <p>Photographs, an examination and, when the case needs it, a scan. No treatment on this visit unless you ask for it.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">3</span>
+          <h3>Your plan</h3>
+          <p>Options, how long each one takes, and what it costs. You take it away, and nothing begins until you say so.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">4</span>
+          <h3>Treatment and follow-up</h3>
+          <p>We finish the tooth, then check it. Whitening and small repairs are usually done in a single visit.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Work -->
+  <section class="section" id="work">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Selected work</p>
+        <h2>Cases from the clinic.</h2>
+        <p class="section-lede">
+          The clinic photographs each stage of a case and posts the finished result. The three slots below
+          are for the photographs the clinic will supply; the treatment type each one shows is already set.
+        </p>
+      </div>
+
+      <div class="grid grid-3 work-grid">
+        <figure class="work-card">
+          <div class="work-frame" data-photo-slot="work-1">
+            <img src="case-veneers.jpg" alt="Veneers case at Tooth Bond Clinic" data-photo>
+            <span class="frame-placeholder" aria-hidden="true">Before / after</span>
+          </div>
+          <figcaption>
+            <strong>Indirect veneers after orthodontics</strong>
+            <span>Gum contouring first, then guided preparation</span>
+          </figcaption>
+        </figure>
+
+        <figure class="work-card">
+          <div class="work-frame" data-photo-slot="work-2">
+            <img src="case-composite.jpg" alt="Composite bonding case at Tooth Bond Clinic" data-photo>
+            <span class="frame-placeholder" aria-hidden="true">Before / after</span>
+          </div>
+          <figcaption>
+            <strong>Composite veneers, one visit</strong>
+            <span>Built up by hand, no tooth removed</span>
+          </figcaption>
+        </figure>
+
+        <figure class="work-card">
+          <div class="work-frame" data-photo-slot="work-3">
+            <img src="case-whitening.jpg" alt="Whitening result at Tooth Bond Clinic" data-photo>
+            <span class="frame-placeholder" aria-hidden="true">Before / after</span>
+          </div>
+          <figcaption>
+            <strong>In-clinic whitening</strong>
+            <span>Same-day result, trays to maintain</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <p class="work-note">
+        Case photographs are only shown with the patient's permission. More are posted as they finish on
+        <a href="https://www.instagram.com/tooth_bond_/" target="_blank" rel="noopener">@tooth_bond_</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- Location and hours -->
+  <section class="section section-tint" id="location">
+    <div class="wrap">
+      <div class="section-head section-head-narrow">
+        <p class="eyebrow">Finding us</p>
+        <h2>In Alexandria, and easy to reach.</h2>
+      </div>
+
+      <div class="grid grid-3 location-grid">
+        <article class="card info-card">
+          <h3>Address</h3>
+          <p class="info-main">37 Omar Loutfy Street, Al-Azarita</p>
+          <p class="info-sub">On the tram line, first floor, administrative entrance, apartment 7, Alexandria</p>
+          <a class="info-link" href="https://www.google.com/maps/search/?api=1&amp;query=37+Omar+Loutfy+Street+Al-Azarita+Alexandria+Egypt" target="_blank" rel="noopener">Open in Maps</a>
+        </article>
+
+        <article class="card info-card">
+          <h3>Opening hours</h3>
+          <p class="info-main">By appointment <span class="tag">hours to be confirmed</span></p>
+          <p class="info-sub">Message us for the earliest time this week.</p>
+          <p class="info-help">Appointments are scheduled, so walk-ins may wait.</p>
+        </article>
+
+        <article class="card info-card info-card-cta">
+          <h3>Talk to us</h3>
+          <a class="info-phone" href="tel:+201229705505">+20 122 970 5505</a>
+          <div class="info-actions">
+            <a class="btn btn-primary btn-sm" href="https://wa.me/201229705505" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/tooth_bond_/" target="_blank" rel="noopener">Instagram</a>
+          </div>
+          <p class="info-help">Reservations number, from the clinic's own profile.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Booking -->
+  <section class="section" id="book">
+    <div class="wrap book-inner">
+      <div class="book-copy">
+        <p class="eyebrow">Book</p>
+        <h2>Request an appointment.</h2>
+        <p>
+          Send us your name, number and what you need. We reply by phone or WhatsApp with the earliest
+          time that fits, usually the same day. Nothing is booked until you hear back from us.
+        </p>
+        <ul class="book-points">
+          <li>One consultation, then a written plan</li>
+          <li>Arabic or English, whichever you prefer</li>
+          <li>Tell us if it hurts, we keep slots for that</li>
+        </ul>
+        <div class="book-direct">
+          <span>Prefer to talk?</span>
+          <a href="tel:+201229705505">+20 122 970 5505</a>
+        </div>
+      </div>
+
+      <form class="card book-form" id="bookingForm" novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+          <p class="field-error" data-error-for="name"></p>
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01X XXXX XXXX" required>
+          <p class="field-error" data-error-for="phone"></p>
+        </div>
+
+        <div class="field">
+          <label for="treatment">What do you need?</label>
+          <select id="treatment" name="treatment" required>
+            <option value="">Choose a treatment</option>
+            <option>Veneers</option>
+            <option>Composite bonding</option>
+            <option>Whitening</option>
+            <option>Implant</option>
+            <option>Gum treatment</option>
+            <option>Root canal or filling</option>
+            <option>Not sure, I need a check-up</option>
+          </select>
+          <p class="field-error" data-error-for="treatment"></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="day">Preferred day</label>
+            <input id="day" name="day" type="date" required>
+            <p class="field-error" data-error-for="day"></p>
+          </div>
+          <div class="field">
+            <label for="time">Preferred time</label>
+            <select id="time" name="time">
+              <option>Any time</option>
+              <option>Morning</option>
+              <option>Afternoon</option>
+              <option>Evening</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="notes">Anything we should know? <span class="optional">optional</span></label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Pain, a tooth that chipped, a previous treatment"></textarea>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit">Request appointment</button>
+        <p class="form-note">
+          Your details go straight to the clinic's reservations number. If WhatsApp does not open,
+          call <a href="tel:+201229705505">+20 122 970 5505</a>.
+        </p>
+      </form>
+
+      <div class="card book-confirm" id="bookingConfirm" hidden aria-live="polite">
+        <div class="confirm-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Request ready to send</h3>
+        <p id="confirmSummary"></p>
+        <div class="confirm-actions">
+          <a class="btn btn-primary" id="confirmWhatsapp" href="https://wa.me/201229705505" target="_blank" rel="noopener">Send on WhatsApp</a>
+          <a class="btn btn-ghost" href="tel:+201229705505">Call instead</a>
+        </div>
+        <ol class="confirm-steps">
+          <li>We read your request and check the diary.</li>
+          <li>You get a reply with a time, by WhatsApp or a call.</li>
+          <li>You confirm, and the slot is yours.</li>
+        </ol>
+        <button class="link-button" type="button" id="editRequest">Edit the request</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark brand-mark-sm" data-logo-slot>
+        <img class="brand-logo" src="logo-toothbond.png" alt="" width="40" height="40" data-logo>
+        <span class="brand-fallback" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" focusable="false">
+            <rect width="40" height="40" rx="11" fill="#8fd6c6"/>
+            <path d="M20 8.2c-3.3 0-4.5 2.1-7 2.1-2.4 0-5.2-1-5.2 4.1 0 4.2 2.1 6.4 3.1 9.5.8 2.5 1.1 8.9 3.3 8.9 1.6 0 1.5-5.1 2.8-5.1s1.1 5.1 2.8 5.1c2.2 0 2.5-6.4 3.3-8.9 1-3.1 3.1-5.3 3.1-9.5 0-5.1-2.8-4.1-5.2-4.1-2.5 0-3.7-2.1-7-2.1z" fill="#0c3033"/>
+          </svg>
+        </span>
+      </span>
+      <p>Cosmetic and restorative dentistry in Alexandria, Egypt.</p>
+      <a class="footer-ig" href="https://www.instagram.com/tooth_bond_/" target="_blank" rel="noopener">@tooth_bond_</a>
+    </div>
+
+    <nav class="footer-col" aria-label="Treatments">
+      <h4>Treatments</h4>
+      <a href="#services">Veneers</a>
+      <a href="#services">Composite bonding</a>
+      <a href="#services">Whitening</a>
+      <a href="#services">Implants</a>
+      <a href="#services">Gum care</a>
+    </nav>
+
+    <nav class="footer-col" aria-label="Clinic">
+      <h4>Clinic</h4>
+      <a href="#dentist">Your dentist</a>
+      <a href="#visit">Your visit</a>
+      <a href="#work">Selected work</a>
+      <a href="#location">Location</a>
+      <a href="#book">Book</a>
+    </nav>
+
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <a href="tel:+201229705505">+20 122 970 5505</a>
+      <a href="https://wa.me/201229705505" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://www.instagram.com/tooth_bond_/" target="_blank" rel="noopener">Instagram</a>
+      <span class="footer-muted">Alexandria, Egypt</span>
+    </div>
+  </div>
+
+  <div class="wrap footer-bottom">
+    <p>&copy; <span id="year">2026</span> Tooth Bond Clinic. All rights reserved.</p>
+    <p class="footer-muted">Information on this site is general and does not replace an examination.</p>
+  </div>
+</footer>
+
+<div class="floating-actions">
+  <a class="fab fab-call" href="tel:+201229705505" aria-label="Call the clinic">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3h3l1.4 4-2 1.3a11 11 0 0 0 5.7 5.7l1.3-2 4 1.4v3a2 2 0 0 1-2.2 2A16.8 16.8 0 0 1 4.6 5.2 2 2 0 0 1 6.6 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+  </a>
+  <a class="fab fab-book" href="#book">Book</a>
+</div>
+
+<script>
+/* Tooth Bond Clinic - site behaviour
+   No dependencies. Everything degrades to a readable page without JS. */
+
+(function () {
+  'use strict';
+
+  var CLINIC_PHONE_INTL = '201229705505';
+
+  /* ---------- logo slot ----------
+     Drop logo.svg (or logo.png) in and it replaces the built-in monogram.
+     If the file is missing, the monogram stays, so the header never looks broken. */
+  function initLogoSlot() {
+    var logos = document.querySelectorAll('[data-logo]');
+    Array.prototype.forEach.call(logos, function (img) {
+      var triedPng = false;
+      img.addEventListener('error', function () {
+        if (!triedPng && /\.svg(\?|$)/i.test(img.getAttribute('src') || '')) {
+          triedPng = true;
+          img.setAttribute('src', 'logo-toothbond.png');
+          return;
+        }
+        var host = img.closest('[data-logo-slot]');
+        if (host) {
+          var brand = host.closest('.brand');
+          if (brand) { brand.classList.add('is-fallback'); }
+          else { host.classList.add('is-fallback'); }
+        }
+      });
+      if (img.complete && img.naturalWidth === 0) {
+        img.dispatchEvent(new Event('error'));
+      }
+    });
+  }
+
+  /* ---------- photo slots ----------
+     Any [data-photo] that fails to load keeps the designed placeholder underneath. */
+  function initPhotoSlots() {
+    var photos = document.querySelectorAll('[data-photo]');
+    Array.prototype.forEach.call(photos, function (img) {
+      var done = function () {
+        if (img.naturalWidth > 0) { img.setAttribute('data-loaded', 'true'); }
+      };
+      img.addEventListener('load', done);
+      img.addEventListener('error', function () {
+        img.removeAttribute('data-loaded');
+      });
+      if (img.complete) { done(); }
+    });
+  }
+
+  /* ---------- sticky header ---------- */
+  function initSticky() {
+    var header = document.getElementById('siteHeader');
+    if (!header) { return; }
+    var onScroll = function () {
+      header.classList.toggle('is-stuck', window.scrollY > 8);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  /* ---------- mobile navigation ---------- */
+  function initNav() {
+    var toggle = document.querySelector('.nav-toggle');
+    var nav = document.getElementById('siteNav');
+    if (!toggle || !nav) { return; }
+
+    var close = function () {
+      nav.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open menu');
+    };
+
+    toggle.addEventListener('click', function () {
+      var open = nav.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+
+    Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
+      a.addEventListener('click', close);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { close(); }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!nav.contains(e.target) && !toggle.contains(e.target)) { close(); }
+    });
+  }
+
+  /* ---------- active section in the nav ---------- */
+  function initActiveNav() {
+    if (!('IntersectionObserver' in window)) { return; }
+    var links = document.querySelectorAll('.site-nav a[href^="#"]');
+    if (!links.length) { return; }
+    var map = {};
+    Array.prototype.forEach.call(links, function (a) {
+      var id = a.getAttribute('href').slice(1);
+      var section = document.getElementById(id);
+      if (section) { map[id] = a; }
+    });
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var link = map[entry.target.id];
+        if (!link) { return; }
+        if (entry.isIntersecting) {
+          Array.prototype.forEach.call(links, function (a) { a.classList.remove('is-active'); });
+          link.classList.add('is-active');
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    Object.keys(map).forEach(function (id) {
+      observer.observe(document.getElementById(id));
+    });
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  function initReveal() {
+    var targets = document.querySelectorAll('.section-head, .card, .step, .work-card, .why-card, .arch-card');
+    if (!('IntersectionObserver' in window)) {
+      Array.prototype.forEach.call(targets, function (el) { el.classList.add('is-in'); });
+      return;
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    Array.prototype.forEach.call(targets, function (el) {
+      el.classList.add('reveal');
+      observer.observe(el);
+    });
+  }
+
+  /* ---------- booking form ---------- */
+  function initBooking() {
+    var form = document.getElementById('bookingForm');
+    var confirm = document.getElementById('bookingConfirm');
+    if (!form || !confirm) { return; }
+
+    var dayInput = document.getElementById('day');
+    if (dayInput) {
+      var today = new Date();
+      var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      dayInput.setAttribute('min', iso);
+    }
+
+    var setError = function (name, message) {
+      var input = form.elements[name];
+      if (!input) { return; }
+      var field = input.closest('.field');
+      var box = form.querySelector('[data-error-for="' + name + '"]');
+      if (field) { field.classList.toggle('has-error', Boolean(message)); }
+      if (box) { box.textContent = message || ''; }
+    };
+
+    var validate = function () {
+      var ok = true;
+      var name = (form.elements.name.value || '').trim();
+      var phone = (form.elements.phone.value || '').trim();
+      var treatment = form.elements.treatment.value;
+      var day = form.elements.day.value;
+
+      if (name.length < 2) { setError('name', 'Please write your name.'); ok = false; }
+      else { setError('name', ''); }
+
+      var digits = phone.replace(/[^\d]/g, '');
+      if (digits.length < 8 || digits.length > 15) {
+        setError('phone', 'Please write a phone number we can reach you on.');
+        ok = false;
+      } else { setError('phone', ''); }
+
+      if (!treatment) { setError('treatment', 'Choose the treatment you need, or pick a check-up.'); ok = false; }
+      else { setError('treatment', ''); }
+
+      if (!day) { setError('day', 'Choose a day that suits you.'); ok = false; }
+      else {
+        var chosen = new Date(day + 'T00:00:00');
+        var startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        if (chosen < startOfToday) {
+          setError('day', 'That day has passed. Pick a day from today onwards.');
+          ok = false;
+        } else { setError('day', ''); }
+      }
+      return ok;
+    };
+
+    var formatDay = function (value) {
+      if (!value) { return ''; }
+      var d = new Date(value + 'T00:00:00');
+      if (isNaN(d.getTime())) { return value; }
+      return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    };
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!validate()) {
+        var firstError = form.querySelector('.has-error input, .has-error select');
+        if (firstError) { firstError.focus(); }
+        return;
+      }
+
+      var data = {
+        name: form.elements.name.value.trim(),
+        phone: form.elements.phone.value.trim(),
+        treatment: form.elements.treatment.value,
+        day: formatDay(form.elements.day.value),
+        time: form.elements.time.value,
+        notes: (form.elements.notes.value || '').trim()
+      };
+
+      var lines = [
+        'Appointment request for Tooth Bond Clinic',
+        'Name: ' + data.name,
+        'Phone: ' + data.phone,
+        'Treatment: ' + data.treatment,
+        'Preferred day: ' + data.day,
+        'Preferred time: ' + data.time
+      ];
+      if (data.notes) { lines.push('Notes: ' + data.notes); }
+
+      var link = document.getElementById('confirmWhatsapp');
+      if (link) {
+        link.setAttribute('href', 'https://wa.me/' + CLINIC_PHONE_INTL + '?text=' + encodeURIComponent(lines.join('\n')));
+      }
+
+      var summary = document.getElementById('confirmSummary');
+      if (summary) {
+        summary.textContent = data.name + ', ' + data.treatment.toLowerCase() + ' on ' + data.day + ' (' + data.time.toLowerCase() + '). ' +
+          'Send it and we will confirm a time on ' + data.phone + '.';
+      }
+
+      form.hidden = true;
+      confirm.hidden = false;
+      confirm.setAttribute('tabindex', '-1');
+      confirm.focus({ preventScroll: true });
+      confirm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    Array.prototype.forEach.call(form.querySelectorAll('input, select, textarea'), function (el) {
+      el.addEventListener('input', function () {
+        var field = el.closest('.field');
+        if (field && field.classList.contains('has-error')) { setError(el.name, ''); }
+      });
+    });
+
+    var edit = document.getElementById('editRequest');
+    if (edit) {
+      edit.addEventListener('click', function () {
+        confirm.hidden = true;
+        form.hidden = false;
+        var first = form.querySelector('input');
+        if (first) { first.focus(); }
+      });
+    }
+  }
+
+  function initYear() {
+    var year = document.getElementById('year');
+    if (year) { year.textContent = String(new Date().getFullYear()); }
+  }
+
+  function ready(fn) {
+    if (document.readyState !== 'loading') { fn(); }
+    else { document.addEventListener('DOMContentLoaded', fn); }
+  }
+
+  ready(function () {
+    initLogoSlot();
+    initPhotoSlots();
+    initSticky();
+    initNav();
+    initActiveNav();
+    initReveal();
+    initBooking();
+    initYear();
+  });
+})();
+
+</script>
+</body>
+</html>
