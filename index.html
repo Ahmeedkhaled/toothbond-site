@@ -746,6 +746,7 @@ html[dir="rtl"] .fact-value.num, html[dir="rtl"] .book-direct a.num { text-align
 }
 
 @keyframes tbRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes tbSlide { from { transform: translateY(18px); } to { transform: none; } }
 @keyframes tbPop { from { opacity: 0; transform: translateY(10px) scale(.975); } to { opacity: 1; transform: none; } }
 @keyframes tbWipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes tbBrandSettle { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -756,7 +757,7 @@ html.motion .brand-lockup { animation: tbWipe .5s var(--ease-out) both, tbBrandS
 
 /* first screen: one sweep, readable well inside a second */
 html.motion .hero .eyebrow { animation: tbRise .5s .06s var(--ease-out) both; }
-html.motion .hero-copy h1 { animation: tbRise .55s .12s var(--ease-out) both; }
+html.motion .hero-copy h1 { animation: tbSlide .5s .05s var(--ease-out) both; }
 html.motion .hero .lede { animation: tbRise .55s .19s var(--ease-out) both; }
 html.motion .hero-actions { animation: tbRise .5s .26s var(--ease-out) both; }
 html.motion .hero-chips { animation: tbRise .5s .33s var(--ease-out) both; }
