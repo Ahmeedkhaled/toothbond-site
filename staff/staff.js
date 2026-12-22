@@ -492,6 +492,38 @@
     return d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   }
 
+  function dayOptions(selected) {
+    var parts = [];
+    var have = {};
+    var base = new Date();
+    base.setHours(0, 0, 0, 0);
+    var isoOf = function (d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    var push = function (iso, text) {
+      if (have[iso]) { return; }
+      have[iso] = true;
+      parts.push('<option value="' + iso + '"' + (selected === iso ? ' selected' : '') + '>' + esc(text) + '</option>');
+    };
+    if (!selected) {
+      parts.push('<option value="" selected>' + esc(T('Choose a day')) + '</option>');
+    } else {
+      var inRange = false;
+      for (var k = 0; k < 91; k++) {
+        if (isoOf(new Date(base.getTime() + k * 86400000)) === selected) { inRange = true; break; }
+      }
+      if (!inRange) { push(selected, dayLabel(selected)); }
+    }
+    for (var i = 0; i < 91; i++) {
+      var d = new Date(base.getTime() + i * 86400000);
+      var text = d.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' });
+      if (i === 0) { text = T('Today') + ' \u00b7 ' + text; }
+      if (i === 1) { text = T('Tomorrow') + ' \u00b7 ' + text; }
+      push(isoOf(d), text);
+    }
+    return parts.join('');
+  }
+
   function bookingCard(b) {
     var dayTxt = b.preferred_date ? dayLabel(b.preferred_date) : (b.preferred_day_text || '');
     var statusText = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New') : b.status === 'confirmed' ? T('Confirmed') : T('Cancelled');
@@ -553,7 +585,7 @@
     var form = sheet(
       '<h3>' + esc(T('Change the request')) + '</h3><p class="lede">' + esc(b.patient_name) + ' · ' + esc(T('Phone')) + ' ' + esc(b.phone) + '</p>' +
       '<div class="field-row"><label class="field"><span>' + esc(T('Preferred day')) + '</span>' +
-      '<input name="day" type="date" value="' + esc(b.preferred_date || '') + '"></label>' +
+      '<select name="day">' + dayOptions(b.preferred_date) + '</select></label>' +
       '<label class="field"><span>' + esc(T('Preferred time')) + '</span>' +
       '<select name="time">' + ['Any time', 'Morning', 'Afternoon', 'Evening'].map(function (t) {
         return '<option value="' + esc(t) + '"' + (b.preferred_time === t ? ' selected' : '') + '>' + esc(T(t)) + '</option>';
