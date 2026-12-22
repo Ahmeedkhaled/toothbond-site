@@ -377,10 +377,12 @@
         tabs.push({ id: 'day', label: 'My day', icon: 'day' });
         tabs.push({ id: 'month', label: 'Month', icon: 'money' });
       }
+      if (isDoctor() || isAssistant()) {
+        tabs.push({ id: 'inventory', label: 'Inventory', icon: 'box' });
+      }
       if (isDoctor()) {
         tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
         tabs.push({ id: 'archive', label: 'Archive', icon: 'folder' });
-        tabs.push({ id: 'inventory', label: 'Inventory', icon: 'box' });
         tabs.push({ id: 'waste', label: 'Waste', icon: 'money' });
         tabs.push({ id: 'team', label: 'Team', icon: 'team' });
       }
@@ -425,7 +427,7 @@
       else if (S.tab === 'month') { await viewMonth(main); }
       else if (S.tab === 'records' && isDoctor()) { await viewRecords(main); }
       else if (S.tab === 'archive' && isDoctor()) { await viewArchive(main); }
-      else if (S.tab === 'inventory' && isDoctor()) { await viewInventory(main); }
+      else if (S.tab === 'inventory' && (isDoctor() || isAssistant())) { await viewInventory(main); }
       else if (S.tab === 'waste' && isDoctor()) { await viewWaste(main); }
       else if (S.tab === 'team' && isDoctor()) { await viewTeam(main); }
       window.TB_I18N.applyDom(main);
@@ -1790,6 +1792,7 @@
 
   /* ================= inventory (الجرد) — the doctor only ================= */
   async function viewInventory(main) {
+    var canEdit = isDoctor();
     S.inv = (await api('tb_inventory?select=*&order=name.asc')) || [];
     var urls = {};
     for (var i = 0; i < S.inv.length; i++) {
@@ -1804,22 +1807,23 @@
         '<div class="muted">' + esc(it.unit ? it.unit : '') + '</div></div>' +
         '<div class="inv-qty' + (q <= 0 ? ' is-zero' : '') + '"><span class="num">' + esc(hrs(q)) + '</span>' +
         (it.unit ? '<small>' + esc(it.unit) + '</small>' : '') + '</div></div>' +
-        '<div class="inv-actions">' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="1">+ ' + esc(T('Add')) + '</button>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' +
-        '</div></article>';
+        (canEdit ? '<div class="inv-actions">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="1">+ ' + esc(T('Add')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' +
+          '</div>' : '') + '</article>';
     }).join('') : '<div class="card"><div class="empty"><strong>' + esc(T('Nothing in the inventory yet')) + '</strong>' +
       esc(T('Add the materials you keep at the clinic, then add or take out as you use them.')) + '</div></div>';
 
     main.innerHTML =
       '<div class="page-head"><div><h2>' + esc(T('Inventory')) + '</h2>' +
-      '<div class="page-sub">' + esc(T('What is in the clinic, and every change to it.')) + '</div></div>' +
-      '<button class="btn btn-primary btn-sm" type="button" id="addItemBtn">' + esc(T('Add an item')) + '</button></div>' +
-      '<div class="note-band" style="margin-bottom:14px">' + esc(T('Only you see this screen.')) + '</div>' +
+      '<div class="page-sub">' + esc(canEdit ? T('What is in the clinic, and every change to it.') : T('What is in the clinic.')) + '</div></div>' +
+      (canEdit ? '<button class="btn btn-primary btn-sm" type="button" id="addItemBtn">' + esc(T('Add an item')) + '</button>' : '') + '</div>' +
+      '<div class="note-band" style="margin-bottom:14px">' +
+      esc(canEdit ? T('Only you see this screen.') : T('Only the doctor changes the stock. Ask her if something is wrong here.')) + '</div>' +
       body;
 
-    $('addItemBtn').addEventListener('click', addItemSheet);
+    if (canEdit) { $('addItemBtn').addEventListener('click', addItemSheet); }
     Array.prototype.forEach.call(main.querySelectorAll('[data-move]'), function (b) {
       b.addEventListener('click', function () {
         var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-move'); })[0];

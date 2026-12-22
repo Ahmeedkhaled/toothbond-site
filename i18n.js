@@ -513,6 +513,8 @@
     "What is in the clinic, and every change to it.": "اللي في العيادة، وكل حركة عليه.",
     "Add an item": "إضافة صنف",
     "Only you see this screen.": "الشاشة دي لك وحدك.",
+    "What is in the clinic.": "اللي في العيادة.",
+    "Only the doctor changes the stock. Ask her if something is wrong here.": "الدكتورة بس هي اللي بتغيّر المخزون. كلّمها لو في حاجة غلط.",
     "Nothing in the inventory yet": "الجرد لسه فاضي",
     "Add the materials you keep at the clinic, then add or take out as you use them.": "ضيف الماتيريال اللي بتخزنها في العيادة، وبعدها زوّد أو اسحب حسب الاستخدام.",
     "Take out": "سحب",
