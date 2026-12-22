@@ -1568,12 +1568,40 @@
     return { hours: hours, open: open };
   }
 
+  /* Working days in the month, how many have passed, and how many the person was
+     here for. A month still running cannot be "short" of its full target, and
+     someone who joined mid-month is not short of the days before they joined. */
+  function monthProgress(month, startISO) {
+    var b = month.split('-'), y = parseInt(b[0], 10), m = parseInt(b[1], 10);
+    var days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
+    var today = todayISO();
+    var from = startISO && startISO > month + '-01' ? startISO : month + '-01';
+    var total = 0, counted = 0, elapsed = 0;
+    for (var d = 1; d <= days; d++) {
+      var iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var wd = new Date(iso + 'T12:00:00Z').getUTCDay();
+      if (workDays.indexOf(wd) === -1) { continue; }
+      total++;
+      if (iso < from) { continue; }
+      counted++;
+      if (iso <= today) { elapsed++; }
+    }
+    return { total: total, counted: counted, elapsed: elapsed, left: counted - elapsed };
+  }
+
   function salaryFor(person, rows, month) {
     var R = moneyRules();
+    var startISO = person.created_at ? parts(person.created_at).date : null;
+    var prog = monthProgress(month, startISO);
+    var running = month === todayISO().slice(0, 7);
+    /* Mid-month the target is scaled to the days that have actually passed. */
+    var span = running ? prog.elapsed : prog.counted;
+    var target = prog.total ? Math.round(R.target * (span / prog.total) * 10) / 10 : R.target;
     var dayHours = Math.round((R.target / 26) * 10) / 10;
     var w = hoursOf(rows, person.id, dayHours);
     var hours = Math.round(w.hours * 100) / 100;
-    var diff = Math.round((hours - R.target) * 100) / 100;
+    var diff = Math.round((hours - target) * 100) / 100;
     /* Only the shortfall is automatic. Anything above the target is the doctor's
        call, added with the + button. */
     var hoursMoney = diff < 0 ? Math.round(diff * R.deduct * 100) / 100 : 0;
@@ -1588,7 +1616,8 @@
     return {
       hours: hours, open: w.open, dayHours: dayHours, diff: diff, hoursMoney: hoursMoney,
       adds: adds, deducts: deducts, net: net,
-      base: R.base, target: R.target, deduct: R.deduct, entries: entries
+      base: R.base, target: target, fullTarget: R.target, running: running,
+      daysLeft: prog.left, deduct: R.deduct, entries: entries
     };
   }
 
@@ -1601,6 +1630,8 @@
       '<span class="pamt">' + esc(money(sum.net)) + '</span></div>' +
       '<div class="pay-sub">' + esc(T('{h} hours of {t}', { h: hrs(sum.hours), t: hrs(sum.target) })) + ' · ' + esc(line) + '</div>' +
       (sum.open ? '<div class="pay-sub">' + esc(T('{n} day(s) had no leaving time, counted at {h} hours', { n: sum.open, h: hrs(sum.dayHours) })) + '</div>' : '') +
+      (sum.running ? '<div class="pay-sub">' + esc(T('The month is not over: {n} working day(s) left, {h} hours for the whole month.',
+        { n: sum.daysLeft, h: hrs(sum.fullTarget) })) + '</div>' : '') +
       '<div class="pay-actions">' +
       '<button class="btn btn-ghost btn-sm" type="button" data-saldet="' + esc(person.id) + '">' + esc(T('Details')) + '</button>' +
       (canEdit
@@ -1618,6 +1649,9 @@
     var lines = '';
     lines += payRow(T('Base salary'), money(sum.base));
     lines += payRow(T('Hours worked'), hrs(sum.hours) + ' / ' + hrs(sum.target));
+    if (sum.running) {
+      lines += payRow(T('Target up to today'), hrs(sum.target) + ' · ' + T('{h} hours for the whole month', { h: hrs(sum.fullTarget) }));
+    }
     if (sum.diff < 0) {
       lines += payRow(T('{n} hours short of target', { n: hrs(-sum.diff) }) + ' × ' + money(sum.deduct), '− ' + money(-sum.hoursMoney));
     } else if (sum.diff > 0) {
