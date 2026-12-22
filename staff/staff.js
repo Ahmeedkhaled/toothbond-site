@@ -28,7 +28,14 @@
     archQuery: '',
     archDate: null,
     archAll: false,
-    loading: false
+    loading: false,
+    adj: [],
+    inv: [],
+    payDay: '',
+    extStaff: [],
+    extDays: [],
+    extMonth: '',
+    mats: []
   };
 
   var KEY = 'tb_staff_session_v1';
@@ -196,7 +203,7 @@
     RT.pending = setTimeout(function () {
       RT.pending = null;
       if (document.querySelector('dialog[open]')) { return; }
-      if (S.tab === 'bookings' || S.tab === 'day' || S.tab === 'month') { render(); }
+      if (['bookings', 'day', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
     }, 350);
   }
 
@@ -212,7 +219,8 @@
     ws.onopen = function () {
       RT.tries = 0;
       var tok = S.session.access_token;
-      ['tb_bookings', 'tb_attendance'].forEach(function (table) {
+      ['tb_bookings', 'tb_attendance', 'tb_payments', 'tb_inventory', 'tb_inventory_moves',
+        'tb_external_days', 'tb_materials', 'tb_payroll_adjust'].forEach(function (table) {
         RT.ref += 1;
         ws.send(JSON.stringify({
           topic: 'realtime:public:' + table,
@@ -343,19 +351,31 @@
     day: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
     month: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 14h2M13 14h2M9 17h2"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l1.8 2.2h8.2A1.5 1.5 0 0 1 20 9.7V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
-    team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17.5" cy="10.5" r="2.2"/><path d="M15.5 19c.2-2.4 1.8-4 4-4"/></svg>'
+    team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17.5" cy="10.5" r="2.2"/><path d="M15.5 19c.2-2.4 1.8-4 4-4"/></svg>',
+    box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-4 9 4v8l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v8"/></svg>',
+    money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6 10v4M18 10v4"/></svg>'
   };
 
+  function isExternal() { return S.me && S.me.role === 'external'; }
+
   function renderTabs() {
-    var tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' }];
-    if (!isReception()) {
-      tabs.push({ id: 'day', label: 'My day', icon: 'day' });
-      tabs.push({ id: 'month', label: 'Month', icon: 'month' });
-    }
-    if (isDoctor()) {
-      tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
-      tabs.push({ id: 'archive', label: 'Archive', icon: 'folder' });
-      tabs.push({ id: 'team', label: 'Team', icon: 'team' });
+    var tabs;
+    if (isExternal()) {
+      tabs = [{ id: 'extwork', label: 'My work', icon: 'day' },
+        { id: 'extmat', label: 'Materials', icon: 'box' }];
+    } else {
+      tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' }];
+      if (!isReception()) {
+        tabs.push({ id: 'day', label: 'My day', icon: 'day' });
+        tabs.push({ id: 'month', label: 'Month', icon: 'money' });
+      }
+      if (isDoctor()) {
+        tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
+        tabs.push({ id: 'archive', label: 'Archive', icon: 'folder' });
+        tabs.push({ id: 'inventory', label: 'Inventory', icon: 'box' });
+        tabs.push({ id: 'waste', label: 'Waste', icon: 'money' });
+        tabs.push({ id: 'team', label: 'Team', icon: 'team' });
+      }
     }
     var bar = $('tabbar');
     bar.innerHTML = tabs.map(function (t) {
@@ -382,12 +402,21 @@
     if (!S.me) { return; }
     var main = $('main');
     try {
-      if (isReception() && S.tab !== 'bookings') { S.tab = 'bookings'; renderTabs(); }
-      if (S.tab === 'bookings') { await viewBookings(main); }
+      if (isExternal()) {
+        if (S.tab !== 'extwork' && S.tab !== 'extmat') { S.tab = 'extwork'; renderTabs(); }
+        if (S.tab === 'extmat') { await viewExtMaterials(main); } else { await viewExtWork(main); }
+      } else if (isReception() && S.tab !== 'bookings') {
+        S.tab = 'bookings'; renderTabs();
+      }
+      if (isExternal()) {
+        /* handled above */
+      } else if (S.tab === 'bookings') { await viewBookings(main); }
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
       else if (S.tab === 'records' && isDoctor()) { await viewRecords(main); }
       else if (S.tab === 'archive' && isDoctor()) { await viewArchive(main); }
+      else if (S.tab === 'inventory' && isDoctor()) { await viewInventory(main); }
+      else if (S.tab === 'waste' && isDoctor()) { await viewWaste(main); }
       else if (S.tab === 'team' && isDoctor()) { await viewTeam(main); }
       window.TB_I18N.applyDom(main);
     } catch (err) {
@@ -717,6 +746,8 @@
         (late > 0 ? '<span class="pill pill-late">' + esc(T('{n} min late', { n: late })) + '</span>' : '') +
         '</div></div>' +
         '<div class="note-band">' + esc(T('Times are stamped by the clinic system the moment you press. If you press by mistake, press the right button again.')) + '</div>';
+      var myPays = await loadPayments(today, today);
+      html += paymentsCard(myPays, today, true);
     }
 
     if (isDoctor()) {
@@ -750,6 +781,7 @@
     }
 
     main.innerHTML = html;
+    if (!isDoctor()) { wirePayments(main, today); }
     Array.prototype.forEach.call(main.querySelectorAll('[data-stamp]'), function (b) {
       b.addEventListener('click', async function () {
         var action = b.getAttribute('data-stamp');
@@ -841,6 +873,19 @@
       S.staff = [S.me];
     }
     S.monthRows = (await api('tb_attendance?select=*&work_date=gte.' + from + '&work_date=lte.' + to)) || [];
+    S.adj = (await api('tb_payroll_adjust?select=*&month=eq.' + from + '&order=created_at.desc')) || [];
+    var monthPays = isDoctor() ? await loadPayments(from, to) : [];
+    var payTotal = 0, byDay = {};
+    monthPays.forEach(function (p) {
+      payTotal += Number(p.amount || 0);
+      byDay[p.paid_on] = (byDay[p.paid_on] || 0) + Number(p.amount || 0);
+    });
+    var payCard = '<div class="card"><div class="pay-top"><span class="pk">' + esc(T('Patient payments this month')) +
+      '</span><span class="pamt">' + esc(money(payTotal)) + '</span></div>' +
+      (Object.keys(byDay).length ? Object.keys(byDay).sort().reverse().map(function (d) {
+        return '<div class="day-item"><span>' + esc(dayLabel(d)) + '</span><span class="num">' + esc(money(byDay[d])) + '</span></div>';
+      }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No payments recorded this month yet.')) + '</div>') +
+      '</div>';
     var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
     var today = todayISO();
     /* Assistants only: the doctor supervises and is not on the attendance list. */
@@ -852,6 +897,7 @@
 
     var body = people.map(function (p) {
       var sum = monthSummary(p, S.monthRows, month, workDays, today);
+      var sal = salaryFor(p, S.monthRows, month);
       var rateLate = Number(p.late_rate_per_minute || 0);
       var rateAbsent = Number(p.absence_rate_per_day || 0);
       var calcBits = [];
@@ -872,7 +918,9 @@
         '<div class="muted">' + esc(p.role === 'doctor' ? T('Doctor') : p.role === 'reception' ? T('Reception') : T('Assistant')) + ' · ' + esc(T('shift {time}', { time: String(p.shift_start).slice(0, 5) })) + '</div></div></div></div>' +
         '<div class="stat-grid" style="margin-top:12px">' +
         stat(T('Days present'), sum.present) + stat(T('Days absent'), sum.absent) +
-        stat(T('Times late'), sum.lateTimes) + stat(T('Minutes late'), sum.lateMinutes, T('min')) + '</div>' +
+        stat(T('Times late'), sum.lateTimes) + stat(T('Minutes late'), sum.lateMinutes, T('min')) +
+        stat(T('Hours worked'), hrs(sal.hours), T('h')) + '</div>' +
+        (p.role === 'assistant' ? salaryCard(p, sal, isDoctor()) : '') +
         '<div class="deduct"><div class="k" style="font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#8a5a20;font-weight:700">' + esc(T('Deduction this month')) + '</div>' +
         '<div class="amt">' + esc(money(sum.deduction)) + '</div>' +
         '<div class="calc">' + esc(calcBits.length ? calcBits.join('  +  ') : (rulesMissing ? T('No deduction rules set for this person yet.') : T('Nothing to deduct.'))) + '</div></div>' +
@@ -888,6 +936,7 @@
       '<div class="month-name">' + esc(monthLabel(month)) + '</div>' +
       '<button class="btn btn-ghost btn-sm" type="button" id="monNext" aria-label="Next month">&#8250;</button></div>' +
       (rulesMissingNote(people) ) +
+      (isDoctor() ? payCard : '') +
       body;
 
     function monShift(delta) {
@@ -898,6 +947,24 @@
     }
     $('monPrev').addEventListener('click', function () { monShift(-1); });
     $('monNext').addEventListener('click', function () { monShift(1); });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-saldet]'), function (b) {
+      b.addEventListener('click', function () {
+        var p = people.filter(function (x) { return x.id === b.getAttribute('data-saldet'); })[0];
+        if (p) { salarySheet(p, salaryFor(p, S.monthRows, month), month); }
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-saladd]'), function (b) {
+      b.addEventListener('click', function () {
+        var p = people.filter(function (x) { return x.id === b.getAttribute('data-saladd'); })[0];
+        if (p) { adjustSheet(p, 'add'); }
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-salsub]'), function (b) {
+      b.addEventListener('click', function () {
+        var p = people.filter(function (x) { return x.id === b.getAttribute('data-salsub'); })[0];
+        if (p) { adjustSheet(p, 'deduct'); }
+      });
+    });
   }
 
   function rulesMissingNote(people) {
@@ -1041,6 +1108,7 @@
 
     var dayRecords = sel ? records.filter(function (r) { return r.visit_date === sel; }) : [];
     var dayBooks = sel ? books.filter(function (b) { return b.preferred_date === sel && b.status !== 'cancelled'; }) : [];
+    var dayPays = sel ? await loadPayments(sel, sel) : [];
 
     main.innerHTML =
       '<div class="page-head"><div><h2>' + esc(T('Clinic day')) + '</h2>' +
@@ -1068,7 +1136,8 @@
             '<span class="muted">' + esc(T('Booking request')) + ' · ' + esc(b.preferred_time ? T(b.preferred_time) : '') + '</span>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-newrecord="' + esc(b.id) + '">' + esc(T('Open a case')) + '</button></div>';
         }).join('') +
-        '</div>' : '');
+        '</div>' : '') +
+      (sel ? paymentsCard(dayPays, sel, true) : '');
 
     function shiftMonth(delta) {
       var b = S.recMonth.split('-');
@@ -1086,6 +1155,7 @@
       });
     });
     $('addRecordBtn').addEventListener('click', function () { recordSheet(null, null); });
+    wirePayments(main, sel || todayISO());
     Array.prototype.forEach.call(main.querySelectorAll('[data-record]'), function (b) {
       b.addEventListener('click', function () { recordSheet(b.getAttribute('data-record'), null); });
     });
@@ -1250,7 +1320,7 @@
           '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
           '<span class="avatar">' + esc(initials(s.full_name)) + '</span>' +
           '<div><div class="staff-name">' + esc(s.full_name) + (s.id === S.me.id ? ' <span class="muted">(you)</span>' : '') + '</div>' +
-          '<div class="muted">' + esc(s.role === 'doctor' ? T('Doctor · full access') : s.role === 'reception' ? T('Reception · bookings only') : T('Assistant')) +
+          '<div class="muted">' + esc(s.role === 'doctor' ? T('Doctor · full access') : s.role === 'reception' ? T('Reception · bookings only') : s.role === 'external' ? T('External doctor · own cases and materials only') : T('Assistant')) +
           (s.is_active ? '' : ' · ' + esc(T('removed, cannot sign in'))) + '</div></div></div></div>' +
           '<div class="staff-facts">' + facts + '</div>' +
           '<div class="staff-actions">' + actions + '</div></article>';
@@ -1262,6 +1332,18 @@
         return '<label class="' + (on ? 'is-on' : '') + '"><input type="checkbox" value="' + i + '"' + (on ? ' checked' : '') + '>' + n + '</label>';
       }).join('') + '</div></div>' +
       '<label class="field"><span>Currency</span><input id="curInput" type="text" value="' + esc((S.settings && S.settings.currency) || 'EGP') + '"></label>' +
+      '<div class="section-title">Salary and shares</div>' +
+      '<div class="field-row"><label class="field"><span>Base salary in the month</span>' +
+      '<input id="rBase" type="number" min="0" step="50" inputmode="decimal" value="' + esc(moneyRules().base) + '"></label>' +
+      '<label class="field"><span>Target hours in the month</span>' +
+      '<input id="rTarget" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().target) + '"></label></div>' +
+      '<div class="field-row"><label class="field"><span>Taken off per hour short</span>' +
+      '<input id="rDeduct" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().deduct) + '"></label>' +
+      '<label class="field"><span>Added per hour above</span>' +
+      '<input id="rBonus" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().bonus) + '"></label></div>' +
+      '<label class="field"><span>Outside doctor share (%)</span>' +
+      '<input id="rPct" type="number" min="0" max="100" step="1" inputmode="decimal" value="' + esc(moneyRules().pct) + '"></label>' +
+      '<p class="muted" style="margin:-4px 0 14px">These five numbers are the only place the pay rates live. Change one and every month view follows.</p>' +
       '<button class="btn btn-ghost btn-block" type="button" id="saveRulesBtn">Save clinic rules</button></div>';
 
     $('addStaffBtn').addEventListener('click', addStaffSheet);
@@ -1298,7 +1380,16 @@
       try {
         await api('tb_settings?id=eq.1', {
           method: 'PATCH', prefer: 'return=minimal',
-          body: { work_days: picked.sort(), currency: $('curInput').value.trim().toUpperCase() || 'EGP', updated_at: new Date().toISOString() }
+          body: {
+            work_days: picked.sort(),
+            currency: $('curInput').value.trim().toUpperCase() || 'EGP',
+            salary_base: Number($('rBase').value || 0),
+            target_hours: Number($('rTarget').value || 0),
+            deduct_per_hour: Number($('rDeduct').value || 0),
+            bonus_per_hour: Number($('rBonus').value || 0),
+            external_share_pct: Number($('rPct').value || 0),
+            updated_at: new Date().toISOString()
+          }
         });
         S.settings = (await api('tb_settings?select=*&id=eq.1'))[0];
         toast('Saved.');
@@ -1327,7 +1418,7 @@
       '<label class="field"><span>Full name</span><input name="full_name" type="text" placeholder="Sara Ahmed" required></label>' +
       '<label class="field"><span>Login name</span><input name="username" type="text" autocapitalize="none" spellcheck="false" placeholder="sara" required></label>' +
       '<label class="field"><span>First password</span><input name="password" type="text" placeholder="at least 6 characters" required></label>' +
-      '<label class="field"><span>Role</span><select name="role"><option value="assistant">Assistant</option><option value="reception">Reception (bookings only)</option><option value="doctor">Doctor (full access)</option></select></label>' +
+      '<label class="field"><span>Role</span><select name="role"><option value="assistant">Assistant</option><option value="reception">Reception (bookings only)</option><option value="external">External doctor (own cases and materials only)</option><option value="doctor">Doctor (full access)</option></select></label>' +
       staffFields({}) +
       '<p class="error" id="sheetErr"></p>' +
       '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>Cancel</button>' +
@@ -1371,6 +1462,7 @@
       '<label class="field"><span>Role</span><select name="role">' +
       '<option value="assistant"' + (p.role === 'assistant' ? ' selected' : '') + '>Assistant</option>' +
       '<option value="reception"' + (p.role === 'reception' ? ' selected' : '') + '>Reception (bookings only)</option>' +
+      '<option value="external"' + (p.role === 'external' ? ' selected' : '') + '>External doctor (own cases and materials only)</option>' +
       '<option value="doctor"' + (p.role === 'doctor' ? ' selected' : '') + '>Doctor (full access)</option></select></label>' +
       staffFields(p) +
       '<p class="error" id="sheetErr"></p>' +
@@ -1430,13 +1522,737 @@
     });
   }
 
+  /* ================= money rules (one place) =================
+     Every rate the clinic pays by lives in tb_settings and is read here, so a
+     change is one field on the Team screen, not a hunt through the code. */
+  function moneyRules() {
+    var s = S.settings || {};
+    return {
+      base: Number(s.salary_base != null ? s.salary_base : 3700),
+      target: Number(s.target_hours != null ? s.target_hours : 182),
+      deduct: Number(s.deduct_per_hour != null ? s.deduct_per_hour : 50),
+      bonus: Number(s.bonus_per_hour != null ? s.bonus_per_hour : 50),
+      pct: Number(s.external_share_pct != null ? s.external_share_pct : 35)
+    };
+  }
+
+  function hrs(v) {
+    return (Math.round(Number(v || 0) * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
+  }
+
+  /* Hours are the attendance records: from the arrival stamp to the leaving stamp. */
+  function hoursOf(rows, id) {
+    var hours = 0, open = 0;
+    rows.forEach(function (r) {
+      if (r.user_id !== id) { return; }
+      if (r.arrived_at && r.left_at) {
+        var h = (new Date(r.left_at).getTime() - new Date(r.arrived_at).getTime()) / 3600000;
+        if (h > 0) { hours += h; }
+      } else if (r.arrived_at && !r.left_at) {
+        open++;
+      }
+    });
+    return { hours: hours, open: open };
+  }
+
+  function salaryFor(person, rows, month) {
+    var R = moneyRules();
+    var w = hoursOf(rows, person.id);
+    var hours = Math.round(w.hours * 100) / 100;
+    var diff = Math.round((hours - R.target) * 100) / 100;
+    var hoursMoney = Math.round((diff >= 0 ? diff * R.bonus : diff * R.deduct) * 100) / 100;
+    var adds = 0, deducts = 0, entries = [];
+    (S.adj || []).forEach(function (a) {
+      if (a.user_id !== person.id) { return; }
+      if (String(a.month).slice(0, 7) !== month) { return; }
+      if (a.kind === 'add') { adds += Number(a.amount || 0); } else { deducts += Number(a.amount || 0); }
+      entries.push(a);
+    });
+    var net = Math.round((R.base + hoursMoney + adds - deducts) * 100) / 100;
+    return {
+      hours: hours, open: w.open, diff: diff, hoursMoney: hoursMoney,
+      adds: adds, deducts: deducts, net: net,
+      base: R.base, target: R.target, deduct: R.deduct, bonus: R.bonus, entries: entries
+    };
+  }
+
+  function salaryCard(person, sum, canEdit) {
+    var line = sum.diff === 0 ? T('exactly on target')
+      : sum.diff > 0 ? T('{n} hours above target', { n: hrs(sum.diff) })
+        : T('{n} hours short', { n: hrs(-sum.diff) });
+    return '<div class="pay">' +
+      '<div class="pay-top"><span class="pk">' + esc(T('Salary this month')) + '</span>' +
+      '<span class="pamt">' + esc(money(sum.net)) + '</span></div>' +
+      '<div class="pay-sub">' + esc(T('{h} hours of {t}', { h: hrs(sum.hours), t: hrs(sum.target) })) + ' · ' + esc(line) + '</div>' +
+      (sum.open ? '<div class="pay-sub">' + esc(T('{n} open day(s) not counted yet', { n: sum.open })) + '</div>' : '') +
+      '<div class="pay-actions">' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-saldet="' + esc(person.id) + '">' + esc(T('Details')) + '</button>' +
+      (canEdit
+        ? '<button class="btn btn-ghost btn-sm" type="button" data-saladd="' + esc(person.id) + '">+ ' + esc(T('Add money')) + '</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-salsub="' + esc(person.id) + '">− ' + esc(T('Deduct money')) + '</button>'
+        : '') +
+      '</div></div>';
+  }
+
+  function payRow(k, v, cls) {
+    return '<div class="calc-row' + (cls ? ' ' + cls : '') + '"><span>' + esc(k) + '</span><b class="num">' + esc(v) + '</b></div>';
+  }
+
+  function salarySheet(person, sum, month) {
+    var lines = '';
+    lines += payRow(T('Base salary'), money(sum.base));
+    lines += payRow(T('Hours worked'), hrs(sum.hours) + ' / ' + hrs(sum.target));
+    if (sum.diff < 0) {
+      lines += payRow(T('{n} hours short of target', { n: hrs(-sum.diff) }) + ' × ' + money(sum.deduct), '− ' + money(-sum.hoursMoney));
+    } else if (sum.diff > 0) {
+      lines += payRow(T('{n} hours above target', { n: hrs(sum.diff) }) + ' × ' + money(sum.bonus), '+ ' + money(sum.hoursMoney));
+    } else {
+      lines += payRow(T('On target, nothing added or taken'), money(0));
+    }
+    if (sum.adds) { lines += payRow(T('Added by hand'), '+ ' + money(sum.adds)); }
+    if (sum.deducts) { lines += payRow(T('Deducted by hand'), '− ' + money(sum.deducts)); }
+    lines += payRow(T('Net this month'), money(sum.net), 'is-total');
+
+    var hist = (S.adj || []).filter(function (a) { return a.user_id === person.id; });
+    var histHtml = hist.length ? hist.map(function (a) {
+      var d = new Date(a.created_at);
+      var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' });
+      return '<div class="hist-row"><div><strong>' + esc(a.kind === 'add' ? '+' : '−') + ' ' + esc(money(a.amount)) + '</strong>' +
+        (a.note ? ' · ' + esc(a.note) : '') + '</div>' +
+        '<div class="muted" style="font-size:.78rem">' + esc(monthLabel(String(a.month).slice(0, 7))) + ' · ' +
+        esc(a.actor_name || '') + ' · <span class="num">' + esc(when) + '</span></div></div>';
+    }).join('') : '<div class="empty" style="padding:18px">' + esc(T('Nothing added or deducted by hand yet.')) + '</div>';
+
+    var form = sheet(
+      '<h3>' + esc(T('Salary')) + ' · ' + esc(person.full_name) + '</h3>' +
+      '<p class="lede">' + esc(monthLabel(month)) + ' · ' + esc(T('how this number was reached')) + '</p>' +
+      '<div class="calc-lines">' + lines + '</div>' +
+      '<div class="section-title">' + esc(T('Added and deducted by hand')) + '</div>' +
+      '<div class="hist-list">' + histHtml + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Close')) + '</button>' +
+      '</div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    window.TB_I18N.applyDom(form);
+  }
+
+  function adjustSheet(person, kind) {
+    var form = sheet(
+      '<h3>' + esc(kind === 'add' ? T('Add money') : T('Deduct money')) + '</h3>' +
+      '<p class="lede">' + esc(person.full_name) + ' · ' + esc(monthLabel(S.month)) + '</p>' +
+      '<label class="field"><span>' + esc(T('Amount')) + '</span>' +
+      '<input name="amount" type="number" min="1" step="1" inputmode="decimal" required></label>' +
+      '<label class="field"><span>' + esc(T('What is it for')) + '</span>' +
+      '<input name="note" type="text" maxlength="300" placeholder="' + esc(T('Materials, advance, bonus…')) + '"></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var amount = Number(form.elements.amount.value || 0);
+      if (!(amount > 0)) { form.querySelector('#sheetErr').textContent = T('Write an amount.'); return; }
+      btn.disabled = true;
+      try {
+        await api('tb_payroll_adjust', {
+          method: 'POST', prefer: 'return=minimal',
+          body: {
+            user_id: person.id, month: S.month + '-01', kind: kind, amount: amount,
+            note: form.elements.note.value.trim() || null,
+            actor_id: S.me.id, actor_name: S.me.full_name
+          }
+        });
+        await audit(kind === 'add' ? 'pay_add' : 'pay_deduct', 'payroll', person.id,
+          person.full_name + ' · ' + money(amount) + (form.elements.note.value.trim() ? ' · ' + form.elements.note.value.trim() : ''));
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ================= patient payments ================= */
+  async function loadPayments(from, to) {
+    return (await api('tb_payments?select=*&paid_on=gte.' + from + '&paid_on=lte.' + to + '&order=paid_on.desc,created_at.desc&limit=500')) || [];
+  }
+
+  function paymentsCard(rows, dateISO, canAdd, heading) {
+    var total = 0;
+    rows.forEach(function (r) { total += Number(r.amount || 0); });
+    var list = rows.length ? rows.map(function (r) {
+      var d = new Date(r.created_at);
+      var when = d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: CFG.tz });
+      return '<div class="today-row"><div><div class="who-name">' + esc(r.patient_name) + '</div>' +
+        '<div class="muted">' + (r.note ? esc(r.note) + ' · ' : '') + '<span class="num">' + esc(when) + '</span>' +
+        (r.actor_name ? ' · ' + esc(r.actor_name) : '') + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:8px"><b class="num">' + esc(money(r.amount)) + '</b>' +
+        (isDoctor() ? '<button class="icon-x" type="button" data-delpay="' + esc(r.id) + '" aria-label="' + esc(T('Delete')) + '">&times;</button>' : '') +
+        '</div></div>';
+    }).join('') : '<div class="empty" style="padding:16px">' + esc(T('No payments recorded for this day yet.')) + '</div>';
+
+    return '<div class="section-title">' + esc(heading || T('Patient payments')) + '</div>' +
+      '<div class="card">' +
+      '<div class="pay-top"><span class="pk">' + esc(dateISO === todayISO() ? T('Paid today') : T('Paid on {day}', { day: dayLabel(dateISO) })) + '</span>' +
+      '<span class="pamt">' + esc(money(total)) + '</span></div>' +
+      list +
+      (canAdd ? '<button class="btn btn-ghost btn-block" type="button" id="addPayBtn" style="margin-top:10px">' +
+        esc(T('Record a payment')) + '</button>' : '') +
+      '</div>';
+  }
+
+  function wirePayments(root, dateISO) {
+    var add = root.querySelector('#addPayBtn');
+    if (add) { add.addEventListener('click', function () { paymentSheet(dateISO); }); }
+    Array.prototype.forEach.call(root.querySelectorAll('[data-delpay]'), function (b) {
+      b.addEventListener('click', async function () {
+        if (!confirm(T('Delete this payment?'))) { return; }
+        try {
+          await api('tb_payments?id=eq.' + b.getAttribute('data-delpay'), { method: 'DELETE', prefer: 'return=minimal' });
+          toast(T('Deleted.'));
+          await render();
+        } catch (err) { toast(err.message); }
+      });
+    });
+  }
+
+  function paymentSheet(dateISO) {
+    var day = dateISO || todayISO();
+    var form = sheet(
+      '<h3>' + esc(T('Record a payment')) + '</h3>' +
+      '<p class="lede">' + esc(dayLabel(day)) + ' · ' + esc(T('what the patient paid')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Patient name')) + '</span><input name="patient_name" type="text" maxlength="120" required></label>' +
+      '<label class="field"><span>' + esc(T('Amount')) + '</span>' +
+      '<input name="amount" type="number" min="1" step="1" inputmode="decimal" required></label>' +
+      '<label class="field"><span>' + esc(T('Note')) + '</span><input name="note" type="text" maxlength="300" placeholder="' + esc(T('Deposit, remaining balance…')) + '"></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var amount = Number(form.elements.amount.value || 0);
+      var name = form.elements.patient_name.value.trim();
+      if (!name) { form.querySelector('#sheetErr').textContent = T('Write the patient name.'); return; }
+      if (!(amount > 0)) { form.querySelector('#sheetErr').textContent = T('Write an amount.'); return; }
+      btn.disabled = true;
+      try {
+        await api('tb_payments', {
+          method: 'POST', prefer: 'return=minimal',
+          body: {
+            patient_name: name, amount: amount, paid_on: day,
+            note: form.elements.note.value.trim() || null,
+            created_by: S.me.id, actor_name: S.me.full_name
+          }
+        });
+        closeSheet();
+        toast(T('Payment recorded.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ================= inventory (الجرد) — the doctor only ================= */
+  async function viewInventory(main) {
+    S.inv = (await api('tb_inventory?select=*&order=name.asc')) || [];
+    var urls = {};
+    for (var i = 0; i < S.inv.length; i++) {
+      if (S.inv[i].photo_path) { urls[S.inv[i].id] = await photoUrl(S.inv[i].photo_path); }
+    }
+    var body = S.inv.length ? S.inv.map(function (it) {
+      var q = Number(it.quantity || 0);
+      return '<article class="card inv-card">' +
+        '<div class="inv-top">' +
+        (urls[it.id] ? '<img class="inv-thumb" src="' + esc(urls[it.id]) + '" alt="">' : '') +
+        '<div class="inv-name"><div class="who-name">' + esc(it.name) + '</div>' +
+        '<div class="muted">' + esc(it.unit ? it.unit : '') + '</div></div>' +
+        '<div class="inv-qty' + (q <= 0 ? ' is-zero' : '') + '"><span class="num">' + esc(hrs(q)) + '</span>' +
+        (it.unit ? '<small>' + esc(it.unit) + '</small>' : '') + '</div></div>' +
+        '<div class="inv-actions">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="1">+ ' + esc(T('Add')) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' +
+        '</div></article>';
+    }).join('') : '<div class="card"><div class="empty"><strong>' + esc(T('Nothing in the inventory yet')) + '</strong>' +
+      esc(T('Add the materials you keep at the clinic, then add or take out as you use them.')) + '</div></div>';
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Inventory')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('What is in the clinic, and every change to it.')) + '</div></div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="addItemBtn">' + esc(T('Add an item')) + '</button></div>' +
+      '<div class="note-band" style="margin-bottom:14px">' + esc(T('Only you see this screen.')) + '</div>' +
+      body;
+
+    $('addItemBtn').addEventListener('click', addItemSheet);
+    Array.prototype.forEach.call(main.querySelectorAll('[data-move]'), function (b) {
+      b.addEventListener('click', function () {
+        var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-move'); })[0];
+        moveSheet(it, Number(b.getAttribute('data-sign')));
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-hist]'), function (b) {
+      b.addEventListener('click', function () {
+        var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-hist'); })[0];
+        invHistorySheet(it);
+      });
+    });
+  }
+
+  function addItemSheet() {
+    var form = sheet(
+      '<h3>' + esc(T('Add an item')) + '</h3>' +
+      '<p class="lede">' + esc(T('It starts at the quantity you write, or at zero.')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Material name')) + '</span><input name="name" type="text" maxlength="120" placeholder="' + esc(T('Composite resin A2')) + '" required></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Quantity')) + '</span>' +
+      '<input name="quantity" type="number" min="0" step="1" value="0"></label>' +
+      '<label class="field"><span>' + esc(T('Unit')) + '</span><input name="unit" type="text" maxlength="24" placeholder="' + esc(T('box, tube, piece')) + '"></label></div>' +
+      '<label class="btn btn-ghost btn-block" style="margin:6px 0 12px">' + esc(T('Add a photo')) +
+      '<input id="invPhoto" type="file" accept="image/*" capture="environment" style="display:none"></label>' +
+      '<p class="muted" id="invPhotoName" style="margin-top:-8px"></p>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    var fileInput = form.querySelector('#invPhoto');
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      form.querySelector('#invPhotoName').textContent = f ? f.name : '';
+    });
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var name = form.elements.name.value.trim();
+      if (!name) { form.querySelector('#sheetErr').textContent = T('Write the material name.'); return; }
+      btn.disabled = true;
+      try {
+        var rows = await api('tb_inventory', {
+          method: 'POST', prefer: 'return=representation',
+          body: {
+            name: name,
+            quantity: Number(form.elements.quantity.value || 0),
+            unit: form.elements.unit.value.trim() || null,
+            created_by: S.me.id
+          }
+        });
+        var item = rows && rows[0];
+        var file = fileInput.files && fileInput.files[0];
+        if (item && file) {
+          var tok = await token();
+          var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          var path = 'inventory/' + item.id + '.' + ext;
+          var up = await fetch(CFG.url + '/storage/v1/object/clinic-records/' + path, {
+            method: 'POST',
+            headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok, 'Content-Type': file.type || 'image/jpeg' },
+            body: file
+          });
+          if (up.ok) {
+            await api('tb_inventory?id=eq.' + item.id, { method: 'PATCH', prefer: 'return=minimal', body: { photo_path: path } });
+          }
+        }
+        if (item && Number(form.elements.quantity.value || 0) > 0) {
+          await api('tb_inventory_moves', {
+            method: 'POST', prefer: 'return=minimal',
+            body: { item_id: item.id, delta: Number(form.elements.quantity.value || 0), quantity_after: Number(form.elements.quantity.value || 0), note: T('Opening quantity'), actor_id: S.me.id, actor_name: S.me.full_name }
+          });
+        }
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  function moveSheet(item, sign) {
+    if (!item) { return; }
+    var adding = sign > 0;
+    var form = sheet(
+      '<h3>' + esc(adding ? T('Add to the stock') : T('Take out of the stock')) + '</h3>' +
+      '<p class="lede">' + esc(item.name) + ' · ' + esc(T('now {n}', { n: hrs(item.quantity) })) + '</p>' +
+      '<label class="field"><span>' + esc(T('How much')) + '</span>' +
+      '<input name="amount" type="number" min="0.5" step="0.5" inputmode="decimal" required></label>' +
+      '<label class="field"><span>' + esc(T('Note')) + '</span><input name="note" type="text" maxlength="300" placeholder="' + esc(T('Used on a patient, new delivery…')) + '"></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var amount = Number(form.elements.amount.value || 0);
+      if (!(amount > 0)) { form.querySelector('#sheetErr').textContent = T('Write an amount.'); return; }
+      btn.disabled = true;
+      try {
+        await api('rpc/tb_inv_move', {
+          method: 'POST',
+          body: { p_item: item.id, p_delta: adding ? amount : -amount, p_note: form.elements.note.value.trim() || null }
+        });
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  async function invHistorySheet(item) {
+    if (!item) { return; }
+    var rows = (await api('tb_inventory_moves?select=*&item_id=eq.' + item.id + '&order=created_at.desc&limit=200')) || [];
+    var body = rows.length ? rows.map(function (m) {
+      var d = new Date(m.created_at);
+      var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
+        d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: CFG.tz });
+      return '<div class="hist-row"><div><strong class="num">' + esc(Number(m.delta) > 0 ? '+' + hrs(m.delta) : '−' + hrs(-Number(m.delta))) + '</strong>' +
+        ' → <span class="num">' + esc(hrs(m.quantity_after)) + '</span>' +
+        (m.note ? ' · ' + esc(m.note) : '') + '</div>' +
+        '<div class="muted" style="font-size:.78rem">' + esc(m.actor_name || '') + ' · <span class="num">' + esc(when) + '</span></div></div>';
+    }).join('') : '<div class="empty" style="padding:18px">' + esc(T('No changes recorded yet.')) + '</div>';
+    var form = sheet('<h3>' + esc(item.name) + '</h3><p class="lede">' + esc(T('Every change, so you can see what the stock was on any day.')) + '</p>' +
+      '<div class="hist-list">' + body + '</div>' +
+      '<button class="btn btn-ghost btn-block" type="button" data-close style="margin-top:12px">' + esc(T('Close')) + '</button>');
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ================= external doctors and material waste ================= */
+  function cairoOffset(dateISO) {
+    try {
+      var f = new Intl.DateTimeFormat('en-US', { timeZone: CFG.tz, timeZoneName: 'longOffset' });
+      var p = f.formatToParts(new Date(dateISO + 'T12:00:00Z')).filter(function (x) { return x.type === 'timeZoneName'; })[0];
+      var v = p && p.value ? p.value.replace('GMT', '') : '';
+      return v || '+02:00';
+    } catch (e) { return '+02:00'; }
+  }
+  function clinicStamp(dateISO, timeStr) {
+    if (!timeStr) { return null; }
+    return dateISO + 'T' + timeStr + ':00' + cairoOffset(dateISO);
+  }
+  function clockOf(iso) {
+    if (!iso) { return ''; }
+    return hhmm(iso);
+  }
+
+  function extTotals(days, mats) {
+    var R = moneyRules();
+    var cases = 0, caseCost = 0;
+    (days || []).forEach(function (d) {
+      var c = Number(d.cases_count || 0);
+      cases += c;
+      caseCost += c * Number(d.cost_per_case || 0);
+    });
+    var share = caseCost * R.pct / 100;
+    var clinicShare = caseCost - share;
+    var matTotal = 0;
+    (mats || []).forEach(function (m) {
+      matTotal += Number(m.total != null ? m.total : (Number(m.quantity || 0) * Number(m.price || 0)));
+    });
+    return {
+      cases: cases, caseCost: caseCost, share: share, clinicShare: clinicShare,
+      matTotal: matTotal, docNet: share - matTotal, clinicNet: clinicShare + matTotal, pct: R.pct
+    };
+  }
+
+  function extFacts(t) {
+    return '<div class="stat-grid" style="margin-top:12px">' +
+      stat(T('Cases'), t.cases) + stat(T('Case value'), money(t.caseCost)) +
+      stat(T('Share {pct}%', { pct: t.pct }), money(t.share)) + stat(T('Materials'), money(t.matTotal)) + '</div>' +
+      '<div class="net-row"><div><span class="pk">' + esc(T('Net for the doctor')) + '</span>' +
+      '<div class="net-amt">' + esc(money(t.docNet)) + '</div></div>' +
+      '<div><span class="pk">' + esc(T('Net for the clinic')) + '</span>' +
+      '<div class="net-amt is-clinic">' + esc(money(t.clinicNet)) + '</div></div></div>';
+  }
+
+  async function viewWaste(main) {
+    S.extMonth = S.extMonth || todayISO().slice(0, 7);
+    var from = S.extMonth + '-01', to = monthEnd(S.extMonth);
+    S.extStaff = (await api('tb_staff?select=*&role=eq.external&order=full_name.asc')) || [];
+    S.extDays = (await api('tb_external_days?select=*&work_date=gte.' + from + '&work_date=lte.' + to)) || [];
+    S.mats = (await api('tb_materials?select=*&material_date=gte.' + from + '&material_date=lte.' + to + '&order=created_at.desc')) || [];
+
+    var allDays = [], allMats = S.mats.slice();
+    var cards = S.extStaff.map(function (p) {
+      var days = S.extDays.filter(function (d) { return d.staff_id === p.id; });
+      var mats = S.mats.filter(function (m) { return m.staff_id === p.id; });
+      allDays = allDays.concat(days);
+      var t = extTotals(days, mats);
+      var matRows = mats.length ? mats.slice(0, 6).map(function (m) {
+        return '<div class="day-item"><span>' + esc(m.name) + '</span><span class="muted num">' +
+          esc(hrs(m.quantity)) + ' × ' + esc(money(m.price)) + '</span><span class="num">' + esc(money(m.total)) + '</span></div>';
+      }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No materials charged this month.')) + '</div>';
+      return '<article class="card">' +
+        '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
+        '<span class="avatar">' + esc(initials(p.full_name)) + '</span>' +
+        '<div><div class="staff-name">' + esc(p.full_name) + '</div>' +
+        '<div class="muted">' + esc(T('External doctor')) + ' · ' + esc(T('{n} day(s) this month', { n: days.length })) + '</div></div></div>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-extday="' + esc(p.id) + '">' + esc(T('Add a day')) + '</button></div>' +
+        extFacts(t) +
+        '<div class="section-title">' + esc(T('Materials charged to this doctor')) + '</div>' +
+        matRows +
+        '<button class="btn btn-ghost btn-block" type="button" data-extmat="' + esc(p.id) + '" style="margin-top:8px">' +
+        esc(T('Charge materials')) + '</button></article>';
+    }).join('');
+
+    var total = extTotals(allDays, allMats);
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Material waste')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('What each outside doctor owes for materials, and what is left for the clinic.')) + '</div></div></div>' +
+      '<div class="card card-tight month-nav">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="wPrev" aria-label="Previous month">&#8249;</button>' +
+      '<div class="month-name">' + esc(monthLabel(S.extMonth)) + '</div>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="wNext" aria-label="Next month">&#8250;</button></div>' +
+      (S.extStaff.length ? cards : '<div class="card"><div class="empty"><strong>' + esc(T('No outside doctors yet')) + '</strong>' +
+        esc(T('Add one from Team with the role External doctor, and they sign in with their own login.')) + '</div></div>') +
+      (S.extStaff.length ? '<div class="card"><div class="section-title" style="margin-top:0">' + esc(T('The clinic this month')) + '</div>' +
+        extFacts(total) + '</div>' : '');
+
+    function shift(delta) {
+      var b = S.extMonth.split('-');
+      var d = new Date(Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10) - 1 + delta, 1));
+      S.extMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+      render();
+    }
+    $('wPrev').addEventListener('click', function () { shift(-1); });
+    $('wNext').addEventListener('click', function () { shift(1); });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-extday]'), function (b) {
+      b.addEventListener('click', function () {
+        var p = S.extStaff.filter(function (x) { return x.id === b.getAttribute('data-extday'); })[0];
+        extDaySheet(p, null);
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-extmat]'), function (b) {
+      b.addEventListener('click', function () {
+        var p = S.extStaff.filter(function (x) { return x.id === b.getAttribute('data-extmat'); })[0];
+        materialSheet(p);
+      });
+    });
+  }
+
+  function extDaySheet(person, existing) {
+    if (!person) { return; }
+    var d = existing || null;
+    var dayISO = d ? d.work_date : todayISO();
+    var form = sheet(
+      '<h3>' + esc(T('A day for {name}', { name: person.full_name })) + '</h3>' +
+      '<p class="lede">' + esc(T('Arrival, leaving, and what they did that day.')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Date')) + '</span><select name="work_date">' + dayOptions(dayISO, -365, 30) + '</select></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Arrived')) + '</span>' +
+      '<input name="arrived" type="time" value="' + esc(d && d.arrived_at ? clockOf(d.arrived_at) : '') + '"></label>' +
+      '<label class="field"><span>' + esc(T('Left')) + '</span>' +
+      '<input name="left" type="time" value="' + esc(d && d.left_at ? clockOf(d.left_at) : '') + '"></label></div>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Number of cases')) + '</span>' +
+      '<input name="cases_count" type="number" min="0" step="1" value="' + esc(d ? d.cases_count : 0) + '"></label>' +
+      '<label class="field"><span>' + esc(T('Cost per case')) + '</span>' +
+      '<input name="cost_per_case" type="number" min="0" step="1" inputmode="decimal" value="' + esc(d ? d.cost_per_case : 0) + '"></label></div>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var dateISO = form.elements.work_date.value || todayISO();
+      var body = {
+        staff_id: person.id,
+        work_date: dateISO,
+        arrived_at: clinicStamp(dateISO, form.elements.arrived.value),
+        left_at: clinicStamp(dateISO, form.elements.left.value),
+        cases_count: Number(form.elements.cases_count.value || 0),
+        cost_per_case: Number(form.elements.cost_per_case.value || 0),
+        updated_at: new Date().toISOString()
+      };
+      btn.disabled = true;
+      try {
+        await api('tb_external_days?on_conflict=staff_id,work_date', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: body
+        });
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  function materialSheet(person, asExternal) {
+    if (!person) { return; }
+    var today = todayISO();
+    var form = sheet(
+      '<h3>' + esc(T('Charge materials')) + '</h3>' +
+      '<p class="lede">' + esc(person.full_name) + ' · ' + esc(T('the total comes off their share')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Material name')) + '</span>' +
+      '<input name="name" type="text" maxlength="120" placeholder="' + esc(T('Composite, alginate, burs')) + '" required></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Quantity')) + '</span>' +
+      '<input name="quantity" type="number" min="0.5" step="0.5" inputmode="decimal" required></label>' +
+      '<label class="field"><span>' + esc(T('Price each')) + '</span>' +
+      '<input name="price" type="number" min="0" step="1" inputmode="decimal" required></label></div>' +
+      (asExternal ? '' : '<label class="field"><span>' + esc(T('Date')) + '</span><select name="material_date">' + dayOptions(today, -365, 30) + '</select></label>') +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var name = form.elements.name.value.trim();
+      var qty = Number(form.elements.quantity.value || 0);
+      var price = Number(form.elements.price.value || 0);
+      if (!name) { form.querySelector('#sheetErr').textContent = T('Write the material name.'); return; }
+      if (!(qty > 0)) { form.querySelector('#sheetErr').textContent = T('Write an amount.'); return; }
+      btn.disabled = true;
+      try {
+        await api('tb_materials', {
+          method: 'POST', prefer: 'return=minimal',
+          body: {
+            staff_id: person.id,
+            material_date: asExternal ? today : (form.elements.material_date.value || today),
+            name: name, quantity: qty, price: price,
+            created_by: S.me.id, actor_name: S.me.full_name
+          }
+        });
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ================= an outside doctor's own screens ================= */
+  async function extDaySave(patch) {
+    var today = todayISO();
+    var rows = (await api('tb_external_days?select=*&staff_id=eq.' + S.me.id + '&work_date=eq.' + today)) || [];
+    if (rows.length) {
+      await api('tb_external_days?id=eq.' + rows[0].id, {
+        method: 'PATCH', prefer: 'return=minimal',
+        body: Object.assign({ updated_at: new Date().toISOString() }, patch)
+      });
+    } else {
+      await api('tb_external_days', {
+        method: 'POST', prefer: 'return=minimal',
+        body: Object.assign({ staff_id: S.me.id, work_date: today }, patch)
+      });
+    }
+  }
+
+  async function viewExtWork(main) {
+    var today = todayISO();
+    var month = today.slice(0, 7);
+    var from = month + '-01', to = monthEnd(month);
+    var days = (await api('tb_external_days?select=*&staff_id=eq.' + S.me.id + '&work_date=gte.' + from + '&work_date=lte.' + to + '&order=work_date.desc')) || [];
+    var mats = (await api('tb_materials?select=*&staff_id=eq.' + S.me.id + '&material_date=gte.' + from + '&material_date=lte.' + to)) || [];
+    var mine = days.filter(function (d) { return d.work_date === today; })[0] || null;
+    var t = extTotals(days, mats);
+
+    var state = mine && mine.arrived_at
+      ? (mine.left_at ? T('You left at {time}', { time: clockOf(mine.left_at) }) : T('You are here since {time}', { time: clockOf(mine.arrived_at) }))
+      : T('Not marked yet');
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('My work')) + '</h2>' +
+      '<div class="page-sub">' + esc(dayLabel(today)) + '</div></div></div>' +
+      '<div class="card"><div class="stamp-grid">' +
+      stampBtn('arrived', T('I have arrived'), T('Record the time you came in'), mine && mine.arrived_at) +
+      stampBtn('left', T('I am leaving'), T('Record the time you go home'), mine && mine.left_at) +
+      '</div><div class="today-row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">' +
+      '<div class="who-name">' + esc(state) + '</div></div></div>' +
+      '<div class="card">' +
+      '<div class="section-title" style="margin-top:0">' + esc(T('Your cases today')) + '</div>' +
+      '<label class="field"><span>' + esc(T('Number of cases')) + '</span>' +
+      '<input id="extCases" type="number" min="0" step="1" inputmode="numeric" value="' + esc(mine ? mine.cases_count : 0) + '"></label>' +
+      '<label class="field"><span>' + esc(T('Cost per case')) + '</span>' +
+      '<input id="extCost" type="number" min="0" step="1" inputmode="decimal" value="' + esc(mine ? mine.cost_per_case : 0) + '"></label>' +
+      '<button class="btn btn-primary btn-block" type="button" id="extSaveCases">' + esc(T('Save')) + '</button></div>' +
+      '<div class="card"><div class="section-title" style="margin-top:0">' + esc(monthLabel(month)) + '</div>' +
+      extFacts(t) + '</div>';
+
+    Array.prototype.forEach.call(main.querySelectorAll('[data-stamp]'), function (b) {
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try {
+          var action = b.getAttribute('data-stamp');
+          await extDaySave(action === 'arrived' ? { arrived_at: new Date().toISOString() } : { left_at: new Date().toISOString() });
+          toast(T('Saved.'));
+          await render();
+        } catch (err) { b.disabled = false; toast(err.message); }
+      });
+    });
+    var saveBtn = main.querySelector('#extSaveCases');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', async function () {
+        saveBtn.disabled = true;
+        try {
+          await extDaySave({
+            cases_count: Number(main.querySelector('#extCases').value || 0),
+            cost_per_case: Number(main.querySelector('#extCost').value || 0)
+          });
+          toast(T('Saved.'));
+          await render();
+        } catch (err) { saveBtn.disabled = false; toast(err.message); }
+      });
+    }
+  }
+
+  async function viewExtMaterials(main) {
+    var month = todayISO().slice(0, 7);
+    var from = month + '-01', to = monthEnd(month);
+    var days = (await api('tb_external_days?select=*&staff_id=eq.' + S.me.id + '&work_date=gte.' + from + '&work_date=lte.' + to)) || [];
+    var mats = (await api('tb_materials?select=*&staff_id=eq.' + S.me.id + '&material_date=gte.' + from + '&material_date=lte.' + to + '&order=created_at.desc')) || [];
+    var t = extTotals(days, mats);
+    var list = mats.length ? mats.map(function (m) {
+      var d = new Date(m.created_at);
+      var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
+      return '<div class="day-item"><span>' + esc(m.name) + '<div class="muted" style="font-size:.76rem"><span class="num">' + esc(when) + '</span></div></span>' +
+        '<span class="muted num">' + esc(hrs(m.quantity)) + ' × ' + esc(money(m.price)) + '</span>' +
+        '<span class="num">' + esc(money(m.total)) + '</span></div>';
+    }).join('') : '<div class="empty" style="padding:18px">' + esc(T('No materials charged this month.')) + '</div>';
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Materials')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('What you used, and what comes off your share.')) + '</div></div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="extMatBtn">' + esc(T('Add a material')) + '</button></div>' +
+      '<div class="card">' + list + '</div>' +
+      '<div class="card"><div class="section-title" style="margin-top:0">' + esc(monthLabel(month)) + '</div>' +
+      extFacts(t) + '</div>';
+    main.querySelector('#extMatBtn').addEventListener('click', function () { materialSheet(S.me, true); });
+  }
+
   /* ---------------- account + start ---------------- */
   var ACTIONS = {
     confirm: 'Confirmed a request',
     seen: 'Marked a request as seen',
     cancel: 'Cancelled a request',
     delete: 'Deleted a request',
-    edit: 'Changed the time of a request'
+    edit: 'Changed the time of a request',
+    pay_add: 'Added money to a salary',
+    pay_deduct: 'Deducted money from a salary'
   };
 
   async function auditSheet() {

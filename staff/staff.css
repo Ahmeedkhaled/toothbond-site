@@ -69,12 +69,14 @@ button{font-family:inherit}
 .icon-btn{background:#ffffff1a;border:1px solid #ffffff2e;color:#fff;border-radius:10px;width:38px;height:38px;
   display:grid;place-items:center;cursor:pointer}
 .main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:18px 16px 176px}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
   background:rgba(255,255,255,.97);border-top:1px solid var(--line);backdrop-filter:blur(10px);
   padding-bottom:calc(env(safe-area-inset-bottom) + 68px)}
 .tab{border:0;background:none;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;
-  color:var(--slate-soft);font-size:.72rem;font-weight:600;cursor:pointer;min-height:56px}
+  color:var(--slate-soft);font-size:.68rem;font-weight:600;cursor:pointer;min-height:56px;white-space:nowrap}
 .tab svg{width:22px;height:22px}
+.tabbar::-webkit-scrollbar{display:none}
 .tab.is-on{color:var(--ink)}
 .tab.is-on svg{stroke:var(--gold)}
 .tab .dot{position:absolute;margin-left:26px;margin-top:-2px;background:var(--bad);color:#fff;border-radius:999px;
@@ -256,3 +258,34 @@ html[dir="rtl"] .arch-chev { transform: scaleX(-1); }
 .lock-card { background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 360px; box-shadow: 0 24px 60px rgba(0,0,0,.28); }
 .lock-card h3 { margin: 0 0 4px; }
 .lock-card .lede { margin: 0 0 14px; color: var(--slate); font-size: .9rem; }
+
+/* ---------- pay, inventory, outside doctors ---------- */
+.pay{margin-top:12px;background:#fbfaf6;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px}
+.pay-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pay-top .pk{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--slate-soft);font-weight:700}
+.pay-top .pamt{font-size:1.35rem;font-weight:800}
+.pay-sub{font-size:.78rem;color:var(--slate-soft);margin-top:3px}
+.pay-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pay-actions .btn{flex:1 1 auto}
+.calc-lines{background:#fbfaf6;border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
+.calc-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:.88rem;border-bottom:1px dashed var(--line)}
+.calc-row:last-child{border-bottom:0}
+.calc-row.is-total{font-weight:800;font-size:1rem;border-top:1px solid var(--line-strong);margin-top:4px;padding-top:8px}
+.hist-list{max-height:40vh;overflow:auto}
+.hist-row{padding:9px 0;border-bottom:1px solid var(--line);font-size:.86rem}
+.hist-row:last-child{border-bottom:0}
+.icon-x{border:0;background:#eef0f3;color:var(--slate);width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1;cursor:pointer}
+.inv-card{padding:13px 14px}
+.inv-top{display:flex;align-items:center;gap:10px}
+.inv-thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+.inv-name{flex:1 1 auto;min-width:0}
+.inv-qty{font-size:1.3rem;font-weight:800;white-space:nowrap}
+.inv-qty small{font-size:.7rem;font-weight:600;color:var(--slate-soft);margin-left:3px}
+.inv-qty.is-zero{color:var(--bad)}
+.inv-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.inv-actions .btn{flex:1 1 auto}
+.net-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.net-row .pk{font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--slate-soft);font-weight:700}
+.net-amt{font-size:1.15rem;font-weight:800}
+.net-amt.is-clinic{color:var(--ok)}
+html[dir="rtl"] .calc-row, html[dir="rtl"] .hist-row, html[dir="rtl"] .pay-sub{text-align:right}
