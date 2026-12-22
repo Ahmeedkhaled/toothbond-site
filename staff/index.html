@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tooth Bond — Staff</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1b30">
+<link rel="icon" href="../favicon-tb.png">
+<link rel="apple-touch-icon" href="../logo-mark-tb.png">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+
+<!-- ---------- sign in ---------- -->
+<section class="login" id="loginView">
+  <div class="login-card">
+    <div class="brand">
+      <img src="../logo-mark-tb.png" alt="" width="46" height="46">
+      <div>
+        <div class="brand-name">TOOTH BOND</div>
+        <div class="brand-sub">Staff area</div>
+      </div>
+    </div>
+
+    <h1>Sign in</h1>
+    <p class="lede">Bookings, attendance and the month view. Staff only.</p>
+
+    <form id="loginForm" autocomplete="on" novalidate>
+      <label class="field">
+        <span>Login name</span>
+        <input id="loginName" name="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="your name" required>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="password" required>
+      </label>
+      <p class="error" id="loginError" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Sign in</button>
+    </form>
+
+    <p class="foot-note">Patients book on the clinic website. <a href="../">Back to the website</a></p>
+  </div>
+</section>
+
+<!-- ---------- app ---------- -->
+<div class="app" id="appView" hidden>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img src="../logo-mark-tb.png" alt="" width="32" height="32">
+      <span>Tooth Bond</span>
+    </div>
+    <div class="topbar-right">
+      <button class="who" id="whoBtn" type="button" aria-haspopup="dialog"></button>
+      <button class="icon-btn" id="signOutBtn" type="button" title="Sign out" aria-label="Sign out">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="main"></main>
+
+  <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog class="sheet" id="sheet">
+  <form method="dialog" class="sheet-inner" id="sheetForm"></form>
+</dialog>
+
+<script src="staff.js"></script>
+</body>
+</html>
