@@ -1470,6 +1470,8 @@
     setTimeout(function () { var f = document.getElementById('lockPw'); if (f) { f.focus(); } }, 60);
   }
 
+  window.TB_LOCK = lockScreen;
+
   function startIdleWatch() {
     setInterval(function () {
       if (!S.me || document.getElementById('lockOverlay')) { return; }
