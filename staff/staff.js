@@ -621,6 +621,8 @@
           method: 'PATCH', prefer: 'return=minimal',
           body: { status: 'confirmed', handled_by: S.me.id, handled_at: new Date().toISOString() }
         });
+        await audit('confirm', 'booking', id, b.patient_name + ' · ' + (b.preferred_date || '') + ' ' + (b.preferred_time || '') +
+          (changed ? ' (time changed from ' + (b.orig_date || b.preferred_date) + ' ' + (b.orig_time || b.preferred_time) + ')' : ''));
         toast(T('Booking confirmed.'));
         closeSheet();
         await render();
