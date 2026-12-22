@@ -31,7 +31,7 @@
   var KEY = 'tb_staff_session_v1';
   var $ = function (id) { return document.getElementById(id); };
   var T = function (t, v) { return window.TB_I18N.t(t, v); };
-  var LOC = function () { return window.TB_I18N.lang() === 'ar' ? 'ar-EG' : 'en-GB'; };
+  var LOC = function () { return window.TB_I18N.lang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'; };
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -491,7 +491,7 @@
       '<div class="booking-top"><div><div class="booking-name">' + esc(b.patient_name) + '</div>' +
       '<div class="when">' + esc(T('Received')) + ' ' + esc(ago(b.created_at)) + '</div></div>' + pill + '</div>' +
       '<div class="booking-meta">' +
-      '<span>' + esc(T('Phone')) + ' <b><a href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></b></span>' +
+      '<span>' + esc(T('Phone')) + ' <b><a class="num" href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></b></span>' +
       '<span>' + esc(T('Needs')) + ' <b>' + esc(b.service ? T(b.service) : T('Check-up')) + '</b></span>' +
       '<span>' + esc(T('Wants')) + ' <b>' + esc(dayTxt) + '</b>' + (b.preferred_time ? ' · ' + esc(T(b.preferred_time)) : '') + '</span>' +
       '</div>' +

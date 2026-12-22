@@ -425,7 +425,7 @@ a.fact-value:hover { color: var(--teal); }
   top: .42em;
   width: 12px;
   height: 7px;
-  border-inline-start: 2px solid var(--teal);
+  border-left: 2px solid var(--teal);
   border-bottom: 2px solid var(--teal);
   transform: rotate(-45deg);
   border-radius: 1px;
@@ -595,6 +595,9 @@ a.fact-value:hover { color: var(--teal); }
 .info-card-cta h3 { color: rgba(255, 255, 255, .62); }
 .info-card-cta .info-help { color: rgba(255, 255, 255, .6); }
 .info-phone { display: block; font-size: 1.42rem; font-weight: 650; letter-spacing: -.02em; margin-bottom: 16px; direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .info-phone { text-align: right; }
+.num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+html[dir="rtl"] .fact-value.num, html[dir="rtl"] .book-direct a.num { text-align: right; }
 .info-phone:hover { color: var(--mint); }
 .info-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 .info-card-cta .btn-primary { background: var(--mint); color: var(--ink); box-shadow: none; }
@@ -620,7 +623,7 @@ a.fact-value:hover { color: var(--teal); }
   top: .38em;
   width: 15px;
   height: 8px;
-  border-inline-start: 2px solid var(--teal);
+  border-left: 2px solid var(--teal);
   border-bottom: 2px solid var(--teal);
   transform: rotate(-45deg);
 }
@@ -956,7 +959,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
       </div>
       <div class="fact">
         <span class="fact-label">Reservations</span>
-        <a class="fact-value" href="tel:+201229705505">+20 122 970 5505</a>
+        <a class="fact-value num" href="tel:+201229705505">+20 122 970 5505</a>
       </div>
       <div class="fact">
         <span class="fact-label">Cases posted</span>
@@ -1271,7 +1274,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </ul>
         <div class="book-direct">
           <span>Prefer to talk?</span>
-          <a href="tel:+201229705505">+20 122 970 5505</a>
+          <a class="num" href="tel:+201229705505">+20 122 970 5505</a>
         </div>
       </div>
 
@@ -1291,7 +1294,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         <div class="field">
           <label for="treatment">What do you need?</label>
           <select id="treatment" name="treatment" required>
-            <option value="">Choose a treatment</option>
+            <option value="" disabled selected hidden>Choose a treatment</option>
             <option>Veneers</option>
             <option>Composite bonding</option>
             <option>Whitening</option>
@@ -1329,7 +1332,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         <p class="form-note">
           Pressing the button opens WhatsApp with your details already written. Send the message there and
           we reply with a time. Nothing is booked until you hear back. If WhatsApp will not open,
-          call <a href="tel:+201229705505">0122 970 5505</a>.
+          call <a class="num" href="tel:+201229705505">0122 970 5505</a>.
         </p>
       </form>
 
@@ -1407,7 +1410,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   <a class="fab fab-book" href="#book">Book</a>
 </div>
 
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <script>
 /* Tooth Bond Clinic - site behaviour
    No dependencies. Everything degrades to a readable page without JS. */
@@ -1418,7 +1421,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   var CLINIC_PHONE_INTL = '201229705505';
   var CLINIC_PHONE_DISPLAY = '0122 970 5505';
   var T = function (t, v) { return window.TB_I18N.t(t, v); };
-  var LOC = function () { return window.TB_I18N.lang() === 'ar' ? 'ar-EG' : 'en-GB'; };
+  var LOC = function () { return window.TB_I18N.lang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'; };
   var lastBooking = null;
 
   /* ---------- clinic bookings database ----------
@@ -1654,13 +1657,24 @@ html[dir="rtl"] .nav-toggle { order: -1; }
       }
       var summary = document.getElementById('confirmSummary');
       if (summary) {
-        summary.textContent = T('Thank you, {name}. We have your request for {treatment} on {day} ({time}). It is waiting for a time to be confirmed, and we will reply on {phone}.', {
-          name: lastBooking.name,
-          treatment: T(lastBooking.treatment).toLowerCase(),
-          day: lastBooking.day,
-          time: T(lastBooking.time).toLowerCase(),
-          phone: lastBooking.phone
+        var esc = function (v) {
+          return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+          });
+        };
+        var sentence = T('Thank you, {name}. We have your request for {treatment} on {day} ({time}). It is waiting for a time to be confirmed, and we will reply on {phone}.', {
+          name: '\u0001',
+          treatment: esc(T(lastBooking.treatment).toLowerCase()),
+          day: '\u0002',
+          time: '\u0003',
+          phone: '\u0004'
         });
+        sentence = esc(sentence)
+          .replace('\u0001', esc(lastBooking.name))
+          .replace('\u0002', '<bdi>' + esc(lastBooking.day) + '</bdi>')
+          .replace('\u0003', '<bdi>' + esc(T(lastBooking.time).toLowerCase()) + '</bdi>')
+          .replace('\u0004', '<bdi dir="ltr">' + esc(lastBooking.phone) + '</bdi>');
+        summary.innerHTML = sentence;
       }
     };
 
