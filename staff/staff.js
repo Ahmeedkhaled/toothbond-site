@@ -310,7 +310,7 @@
     });
 
     var chips = [['new', 'New', counts.new], ['confirmed', 'Confirmed', counts.confirmed],
-      ['open', 'Open', counts.new + counts.confirmed], ['done', 'Seen', counts.done], ['all', 'All', S.bookings.length]];
+      ['done', 'Seen', counts.done], ['all', 'All', S.bookings.length]];
 
     main.innerHTML =
       '<div class="page-head"><div><h2>Bookings</h2>' +
@@ -553,7 +553,10 @@
     S.monthRows = (await api('tb_attendance?select=*&work_date=gte.' + from + '&work_date=lte.' + to)) || [];
     var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
     var today = todayISO();
-    var people = S.staff.filter(function (s) { return s.is_active || s.id === S.me.id; });
+    var people = S.staff.filter(function (s) {
+      if (s.is_active || s.id === S.me.id) { return true; }
+      return S.monthRows.some(function (r) { return r.user_id === s.id; });
+    });
 
     var body = people.map(function (p) {
       var sum = monthSummary(p, S.monthRows, month, workDays, today);
@@ -658,9 +661,9 @@
       b.addEventListener('click', async function () {
         var id = b.getAttribute('data-off');
         var person = S.staff.filter(function (s) { return s.id === id; })[0];
-        if (!confirm('Remove ' + (person ? person.full_name : 'this person') + '?\n\nThey will not be able to sign in. Their past attendance stays in the records.')) { return; }
+        if (!confirm('Remove ' + (person ? person.full_name : 'this person') + '?\n\nThey will not be able to sign in any more. Their past attendance stays in the records, and you can let them back in here later.')) { return; }
         try {
-          await callFn({ action: 'delete', id: id });
+          await callFn({ action: 'remove', id: id });
           toast('Removed.');
           await render();
         } catch (err) { toast(err.message); }
