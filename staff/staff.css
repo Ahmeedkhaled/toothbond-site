@@ -169,7 +169,7 @@ button{font-family:inherit}
   box-shadow:0 16px 40px rgba(4,12,22,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90vw;text-align:center}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 .sheet{border:0;border-radius:22px;padding:0;max-width:420px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(4,12,22,.4);
-  max-height:88vh;overflow:hidden;margin:auto}
+  max-height:88vh;overflow:hidden;margin:6vh auto}
 .sheet-inner{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet::backdrop{background:rgba(9,20,34,.5)}
 .sheet-inner{padding:20px}
@@ -223,8 +223,8 @@ html[dir="rtl"] .deduct .calc, html[dir="rtl"] .stat .v { text-align: right; }
   background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 0; text-align: start; cursor: pointer; }
 .day-line:last-child { border-bottom: 0; }
 .day-line .who-name { flex: 1 1 auto; }
-.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.photo { position: relative; margin: 0; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: #f1efe9; }
+.photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.photo { position: relative; margin: 0; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #f1efe9; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-x { position: absolute; top: 3px; inset-inline-end: 3px; width: 22px; height: 22px; border-radius: 50%;
   border: 0; background: rgba(13,27,48,.7); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
