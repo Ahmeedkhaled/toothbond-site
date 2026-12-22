@@ -324,6 +324,8 @@
       .slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
   }
   function isDoctor() { return S.me && S.me.role === 'doctor'; }
+  function isReception() { return S.me && S.me.role === 'reception'; }
+  function isAssistant() { return S.me && S.me.role === 'assistant'; }
 
   function showNoAccess() {
     $('loginView').hidden = true;
@@ -345,11 +347,11 @@
   };
 
   function renderTabs() {
-    var tabs = [
-      { id: 'bookings', label: 'Bookings', icon: 'inbox' },
-      { id: 'day', label: 'My day', icon: 'day' },
-      { id: 'month', label: 'Month', icon: 'month' }
-    ];
+    var tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' }];
+    if (!isReception()) {
+      tabs.push({ id: 'day', label: 'My day', icon: 'day' });
+      tabs.push({ id: 'month', label: 'Month', icon: 'month' });
+    }
     if (isDoctor()) {
       tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
       tabs.push({ id: 'archive', label: 'Archive', icon: 'folder' });
@@ -380,6 +382,7 @@
     if (!S.me) { return; }
     var main = $('main');
     try {
+      if (isReception() && S.tab !== 'bookings') { S.tab = 'bookings'; renderTabs(); }
       if (S.tab === 'bookings') { await viewBookings(main); }
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
@@ -410,7 +413,8 @@
 
     main.innerHTML =
       '<div class="page-head"><div><h2>Bookings</h2>' +
-      '<div class="page-sub">Every request from the website lands here.</div></div></div>' +
+      '<div class="page-sub">Every request from the website lands here.</div></div>' +
+      (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" id="auditBtn">' + esc(T('History')) + '</button>' : '') + '</div>' +
       '<div class="chips">' + chips.map(function (c) {
         return '<button class="chip' + (f === c[0] ? ' is-on' : '') + '" type="button" data-filter="' + c[0] + '">' +
           c[1] + ' <span style="opacity:.6">' + c[2] + '</span></button>';
@@ -439,11 +443,14 @@
         if (!confirm(T('Delete the request from {name} for good?', { name: row ? row.patient_name : '' }))) { return; }
         try {
           await api('tb_bookings?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
+          await audit('delete', 'booking', id, row ? row.patient_name : '');
           toast(T('Request deleted.'));
           await render();
         } catch (err) { toast(err.message); }
       });
     });
+    var auditBtn = $('auditBtn');
+    if (auditBtn) { auditBtn.addEventListener('click', auditSheet); }
     Array.prototype.forEach.call(main.querySelectorAll('[data-status]'), function (b) {
       b.addEventListener('click', async function () {
         var id = b.getAttribute('data-id');
@@ -455,6 +462,9 @@
             prefer: 'return=minimal',
             body: { status: st, handled_by: S.me.id, handled_at: new Date().toISOString() }
           });
+          var who = S.bookings.filter(function (x) { return x.id === id; })[0];
+          await audit(st === 'done' ? 'seen' : st === 'confirmed' ? 'confirm' : 'cancel', 'booking', id,
+            who ? who.patient_name + ' · ' + who.preferred_date + (who.preferred_time ? ' ' + who.preferred_time : '') : '');
           toast(st === 'done' ? T('Booking marked as seen.') : st === 'confirmed' ? T('Booking confirmed.') : T('Booking cancelled.'));
           await render();
         } catch (err) {
@@ -463,6 +473,16 @@
         }
       });
     });
+  }
+
+  async function audit(action, entity, entityId, detail) {
+    if (!S.me) { return; }
+    try {
+      await api('tb_audit', {
+        method: 'POST', prefer: 'return=minimal',
+        body: { actor_id: S.me.id, actor_name: S.me.full_name, actor_role: S.me.role, action: action, entity: entity, entity_id: entityId, detail: detail || null }
+      });
+    } catch (e) {}
   }
 
   function dayLabel(iso) {
@@ -564,6 +584,8 @@
       }
       try {
         await api('tb_bookings?id=eq.' + id, { method: 'PATCH', prefer: 'return=minimal', body: patch });
+        await audit('edit', 'booking', id, b.patient_name + ' · ' + (b.preferred_date || '') + ' ' + (b.preferred_time || '') +
+          (day && day !== b.preferred_date ? ' → ' + day + ' ' + (time || '') : (time && time !== b.preferred_time ? ' → ' + time : '')));
         closeSheet();
         toast(T('Request saved.'));
         await render();
@@ -810,7 +832,7 @@
         '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
         '<span class="avatar">' + esc(initials(p.full_name)) + '</span>' +
         '<div><div class="staff-name">' + esc(p.full_name) + '</div>' +
-        '<div class="muted">' + esc(p.role === 'doctor' ? T('Doctor') : T('Assistant')) + ' · ' + esc(T('shift {time}', { time: String(p.shift_start).slice(0, 5) })) + '</div></div></div></div>' +
+        '<div class="muted">' + esc(p.role === 'doctor' ? T('Doctor') : p.role === 'reception' ? T('Reception') : T('Assistant')) + ' · ' + esc(T('shift {time}', { time: String(p.shift_start).slice(0, 5) })) + '</div></div></div></div>' +
         '<div class="stat-grid" style="margin-top:12px">' +
         stat(T('Days present'), sum.present) + stat(T('Days absent'), sum.absent) +
         stat(T('Times late'), sum.lateTimes) + stat(T('Minutes late'), sum.lateMinutes, T('min')) + '</div>' +
@@ -1190,7 +1212,7 @@
           '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
           '<span class="avatar">' + esc(initials(s.full_name)) + '</span>' +
           '<div><div class="staff-name">' + esc(s.full_name) + (s.id === S.me.id ? ' <span class="muted">(you)</span>' : '') + '</div>' +
-          '<div class="muted">' + esc(s.role === 'doctor' ? T('Doctor · full access') : T('Assistant')) +
+          '<div class="muted">' + esc(s.role === 'doctor' ? T('Doctor · full access') : s.role === 'reception' ? T('Reception · bookings only') : T('Assistant')) +
           (s.is_active ? '' : ' · ' + esc(T('removed, cannot sign in'))) + '</div></div></div></div>' +
           '<div class="staff-facts">' + facts + '</div>' +
           '<div class="staff-actions">' + actions + '</div></article>';
@@ -1267,7 +1289,7 @@
       '<label class="field"><span>Full name</span><input name="full_name" type="text" placeholder="Sara Ahmed" required></label>' +
       '<label class="field"><span>Login name</span><input name="username" type="text" autocapitalize="none" spellcheck="false" placeholder="sara" required></label>' +
       '<label class="field"><span>First password</span><input name="password" type="text" placeholder="at least 6 characters" required></label>' +
-      '<label class="field"><span>Role</span><select name="role"><option value="assistant">Assistant</option><option value="doctor">Doctor (full access)</option></select></label>' +
+      '<label class="field"><span>Role</span><select name="role"><option value="assistant">Assistant</option><option value="reception">Reception (bookings only)</option><option value="doctor">Doctor (full access)</option></select></label>' +
       staffFields({}) +
       '<p class="error" id="sheetErr"></p>' +
       '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>Cancel</button>' +
@@ -1310,6 +1332,7 @@
       '<label class="field"><span>Full name</span><input name="full_name" type="text" value="' + esc(p.full_name) + '"></label>' +
       '<label class="field"><span>Role</span><select name="role">' +
       '<option value="assistant"' + (p.role === 'assistant' ? ' selected' : '') + '>Assistant</option>' +
+      '<option value="reception"' + (p.role === 'reception' ? ' selected' : '') + '>Reception (bookings only)</option>' +
       '<option value="doctor"' + (p.role === 'doctor' ? ' selected' : '') + '>Doctor (full access)</option></select></label>' +
       staffFields(p) +
       '<p class="error" id="sheetErr"></p>' +
@@ -1370,6 +1393,99 @@
   }
 
   /* ---------------- account + start ---------------- */
+  var ACTIONS = {
+    confirm: 'Confirmed a request',
+    seen: 'Marked a request as seen',
+    cancel: 'Cancelled a request',
+    delete: 'Deleted a request',
+    edit: 'Changed the time of a request'
+  };
+
+  async function auditSheet() {
+    var rows = (await api('tb_audit?select=*&order=created_at.desc&limit=120')) || [];
+    var body = rows.length ? rows.map(function (r) {
+      var d = new Date(r.created_at);
+      var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
+        d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+      return '<div class="audit-row"><div><strong>' + esc(r.actor_name || '') + '</strong> · ' +
+        esc(T(ACTIONS[r.action] || r.action)) + '</div>' +
+        '<div class="muted" style="font-size:.82rem">' + esc(r.detail || '') + '</div>' +
+        '<div class="muted" style="font-size:.76rem"><span class="num">' + esc(when) + '</span></div></div>';
+    }).join('') : '<div class="empty">' + esc(T('No activity yet.')) + '</div>';
+    var form = sheet('<h3>' + esc(T('History')) + '</h3><p class="lede">' + esc(T('Who did what, and when.')) + '</p>' +
+      '<div class="audit-list">' + body + '</div>' +
+      '<button class="btn btn-ghost btn-block" type="button" data-close style="margin-top:12px">' + esc(T('Close')) + '</button>');
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ---------- idle lock and sign out everywhere ---------- */
+  var LOCK_MS = 10 * 60 * 1000;
+  var lastActive = Date.now();
+  function touchActivity() { lastActive = Date.now(); }
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
+    document.addEventListener(ev, touchActivity, { passive: true });
+  });
+
+  function lockScreen() {
+    if (document.getElementById('lockOverlay')) { return; }
+    var el = document.createElement('div');
+    el.id = 'lockOverlay';
+    el.className = 'lock-overlay';
+    el.innerHTML = '<div class="lock-card">' +
+      '<h3>' + esc(T('Locked')) + '</h3>' +
+      '<p class="lede">' + esc(T('Enter your password to continue')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Password')) + '</span><input id="lockPw" type="password" autocomplete="current-password"></label>' +
+      '<p class="error" id="lockErr"></p>' +
+      '<button class="btn btn-primary btn-block" type="button" id="lockGo">' + esc(T('Unlock')) + '</button>' +
+      '<button class="btn btn-ghost btn-block" type="button" id="lockOut" style="margin-top:8px">' + esc(T('Sign out')) + '</button>' +
+      '</div>';
+    document.body.appendChild(el);
+    window.TB_I18N.applyDom(el);
+    var go = async function () {
+      var pw = document.getElementById('lockPw').value;
+      var err = document.getElementById('lockErr');
+      err.textContent = '';
+      try {
+        var res = await fetch(CFG.url + '/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: S.me.username + '@staff.toothbond.clinic', password: pw })
+        });
+        if (!res.ok) { err.textContent = T('Wrong password.'); return; }
+        var data = await res.json();
+        S.session.access_token = data.access_token;
+        S.session.refresh_token = data.refresh_token;
+        saveSession(S.session);
+        touchActivity();
+        el.remove();
+        await render();
+      } catch (e) { err.textContent = T('Wrong password.'); }
+    };
+    document.getElementById('lockGo').addEventListener('click', go);
+    document.getElementById('lockPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') { go(); } });
+    document.getElementById('lockOut').addEventListener('click', function () { signOut(); });
+    setTimeout(function () { var f = document.getElementById('lockPw'); if (f) { f.focus(); } }, 60);
+  }
+
+  function startIdleWatch() {
+    setInterval(function () {
+      if (!S.me || document.getElementById('lockOverlay')) { return; }
+      if (Date.now() - lastActive > LOCK_MS) { lockScreen(); }
+    }, 30000);
+  }
+
+  async function signOutEverywhere() {
+    try {
+      var tok = await token();
+      await fetch(CFG.url + '/auth/v1/logout?scope=global', {
+        method: 'POST',
+        headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok }
+      });
+    } catch (e) {}
+    signOut();
+  }
+
   function accountSheet() {
     var form = sheet(
       '<h3>' + esc(S.me.full_name) + '</h3><p class="lede">Signed in as <b>' + esc(S.me.username) + '</b>. ' +
@@ -1377,9 +1493,12 @@
       '<label class="field"><span>New password</span><input name="password" type="password" placeholder="at least 6 characters" required></label>' +
       '<p class="error" id="sheetErr"></p>' +
       '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>Close</button>' +
-      '<button class="btn btn-primary btn-block" type="submit">Change password</button></div>'
+      '<button class="btn btn-primary btn-block" type="submit">Change password</button></div>' +
+      '<button class="btn btn-ghost btn-block" type="button" id="signOutAll" style="margin-top:10px">Sign out everywhere</button>'
     );
     form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    var allBtn = form.querySelector('#signOutAll');
+    if (allBtn) { allBtn.addEventListener('click', function () { signOutEverywhere(); }); }
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var pw = form.elements.password.value;
@@ -1437,6 +1556,7 @@
       }
     });
     $('signOutBtn').addEventListener('click', function () { signOut(); });
+    startIdleWatch();
     var langBtn = $('langBtn');
     if (langBtn) {
       langBtn.addEventListener('click', function () {

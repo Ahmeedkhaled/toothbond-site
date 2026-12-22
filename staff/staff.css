@@ -246,3 +246,13 @@ html[dir="rtl"] .arch-chev { transform: scaleX(-1); }
 .case-row:hover { border-color: var(--line-strong); }
 #archSearch { width: 100%; padding: 11px 13px; border: 1px solid var(--line-strong); border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
 #archSearch:focus { outline: 2px solid var(--mint); outline-offset: 1px; }
+
+/* audit trail */
+.audit-list { max-height: 52vh; overflow: auto; }
+.audit-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.audit-row:last-child { border-bottom: 0; }
+/* idle lock */
+.lock-overlay { position: fixed; inset: 0; background: rgba(12, 24, 33, .72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 90; }
+.lock-card { background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 360px; box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+.lock-card h3 { margin: 0 0 4px; }
+.lock-card .lede { margin: 0 0 14px; color: var(--slate); font-size: .9rem; }
