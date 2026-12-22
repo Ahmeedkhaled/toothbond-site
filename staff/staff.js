@@ -77,6 +77,12 @@
     var cur = (S.settings && S.settings.currency) || 'EGP';
     return (Math.round(n * 100) / 100).toLocaleString('en-GB') + ' ' + cur;
   }
+  function monthEnd(m) {
+    var b = m.split('-');
+    var d = new Date(Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10), 0));
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+
   function monthLabel(m) {
     var bits = m.split('-');
     var d = new Date(Date.UTC(parseInt(bits[0], 10), parseInt(bits[1], 10) - 1, 1));
@@ -763,7 +769,7 @@
     var month = S.month || todayISO().slice(0, 7);
     S.month = month;
     var from = month + '-01';
-    var to = month + '-31';
+    var to = monthEnd(month);
     if (isDoctor()) {
       S.staff = (await api('tb_staff?select=*&order=full_name.asc')) || [];
     } else {
@@ -841,7 +847,7 @@
   async function viewRecords(main) {
     var month = S.recMonth || todayISO().slice(0, 7);
     S.recMonth = month;
-    var from = month + '-01', to = month + '-31';
+    var from = month + '-01', to = monthEnd(month);
     var records = (await api('tb_records?select=*&visit_date=gte.' + from + '&visit_date=lte.' + to + '&order=visit_date.desc')) || [];
     var books = (await api('tb_bookings?select=id,patient_name,phone,preferred_date,preferred_time,service,status&preferred_date=gte.' + from + '&preferred_date=lte.' + to)) || [];
     S.records = records;
