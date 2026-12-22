@@ -30,6 +30,8 @@
 
   var KEY = 'tb_staff_session_v1';
   var $ = function (id) { return document.getElementById(id); };
+  var T = function (t, v) { return window.TB_I18N.t(t, v); };
+  var LOC = function () { return window.TB_I18N.lang() === 'ar' ? 'ar-EG' : 'en-GB'; };
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -63,12 +65,12 @@
   }
   function ago(iso) {
     var mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    if (mins < 1) { return 'just now'; }
-    if (mins < 60) { return mins + ' min ago'; }
+    if (mins < 1) { return T('just now'); }
+    if (mins < 60) { return T('{n} min ago', { n: mins }); }
     var hrs = Math.round(mins / 60);
-    if (hrs < 24) { return hrs + (hrs === 1 ? ' hour ago' : ' hours ago'); }
+    if (hrs < 24) { return T(hrs === 1 ? '{n} hour ago' : '{n} hours ago', { n: hrs }); }
     var days = Math.round(hrs / 24);
-    return days + (days === 1 ? ' day ago' : ' days ago');
+    return T(days === 1 ? '{n} day ago' : '{n} days ago', { n: days });
   }
   function money(v) {
     var n = Number(v || 0);
@@ -78,7 +80,7 @@
   function monthLabel(m) {
     var bits = m.split('-');
     var d = new Date(Date.UTC(parseInt(bits[0], 10), parseInt(bits[1], 10) - 1, 1));
-    return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return d.toLocaleDateString(LOC(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   }
 
   /* ---------------- auth ---------------- */
@@ -150,11 +152,85 @@
       }).catch(function () {});
     }
     clearSession();
+    rtStop();
     S.session = null; S.me = null; S.bookings = []; S.staff = []; S.todayRows = []; S.monthRows = [];
     $('appView').hidden = true;
     $('loginView').hidden = false;
     $('loginPass').value = '';
     $('loginView').classList.add('is-in');
+  }
+
+  /* ---------------- live updates ----------------
+     Supabase realtime: the inbox and the attendance screens redraw themselves when
+     another phone writes a row. No polling. */
+  var RT = { ws: null, ref: 0, ping: null, retry: null, tries: 0, pending: null };
+
+  function rtStop() {
+    if (RT.ping) { clearInterval(RT.ping); RT.ping = null; }
+    if (RT.retry) { clearTimeout(RT.retry); RT.retry = null; }
+    if (RT.ws) {
+      try { RT.ws.onclose = null; RT.ws.close(); } catch (e) {}
+      RT.ws = null;
+    }
+  }
+
+  function rtScheduleReconnect() {
+    if (!S.me) { return; }
+    if (RT.retry) { return; }
+    RT.tries = Math.min(RT.tries + 1, 6);
+    var wait = Math.min(30000, 1200 * Math.pow(2, RT.tries - 1));
+    RT.retry = setTimeout(function () { RT.retry = null; rtConnect(); }, wait);
+  }
+
+  function rtRefresh() {
+    if (RT.pending) { clearTimeout(RT.pending); }
+    RT.pending = setTimeout(function () {
+      RT.pending = null;
+      if (document.querySelector('dialog[open]')) { return; }
+      if (S.tab === 'bookings' || S.tab === 'day' || S.tab === 'month') { render(); }
+    }, 350);
+  }
+
+  function rtConnect() {
+    rtStop();
+    if (!S.session || !S.session.access_token || !window.WebSocket) { return; }
+    var base = CFG.url.replace('https://', 'wss://').replace('http://', 'ws://');
+    var url = base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.key) + '&vsn=1.0.0';
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) { return; }
+    RT.ws = ws;
+
+    ws.onopen = function () {
+      RT.tries = 0;
+      var tok = S.session.access_token;
+      ['tb_bookings', 'tb_attendance'].forEach(function (table) {
+        RT.ref += 1;
+        ws.send(JSON.stringify({
+          topic: 'realtime:public:' + table,
+          event: 'phx_join',
+          payload: {
+            config: { postgres_changes: [{ event: '*', schema: 'public', table: table }] },
+            access_token: tok
+          },
+          ref: String(RT.ref)
+        }));
+      });
+      RT.ping = setInterval(function () {
+        if (ws.readyState === 1) {
+          RT.ref += 1;
+          ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(RT.ref) }));
+        }
+      }, 25000);
+    };
+
+    ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.event === 'postgres_changes') { rtRefresh(); return; }
+      if (msg.event === 'phx_error' || msg.event === 'phx_close') { rtScheduleReconnect(); }
+    };
+    ws.onclose = function () { if (RT.ping) { clearInterval(RT.ping); RT.ping = null; } rtScheduleReconnect(); };
+    ws.onerror = function () {};
   }
 
   /* ---------------- data ---------------- */
@@ -207,6 +283,7 @@
       $('appView').hidden = false;
       renderTabs();
       await render();
+      rtConnect();
     } catch (err) {
       signOut(true);
       $('loginError').textContent = err.message || 'Please sign in again.';
@@ -226,6 +303,7 @@
     var d = $('sheet');
     $('sheetForm').innerHTML = html;
     if (typeof d.showModal === 'function') { d.showModal(); } else { d.setAttribute('open', ''); }
+    window.TB_I18N.applyDom($('sheetForm'));
     return $('sheetForm');
   }
   function closeSheet() {
@@ -281,6 +359,7 @@
       who.textContent = S.me.full_name;
       who.hidden = false;
     } else { who.hidden = true; }
+    window.TB_I18N.applyDom(bar);
   }
 
   async function render() {
@@ -291,6 +370,7 @@
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
       else if (S.tab === 'team' && isDoctor()) { await viewTeam(main); }
+      window.TB_I18N.applyDom(main);
     } catch (err) {
       main.innerHTML = '<div class="card"><p class="error">' + esc(err.message) + '</p></div>';
     }
@@ -309,8 +389,8 @@
       return b.status === f;
     });
 
-    var chips = [['new', 'New', counts.new], ['confirmed', 'Confirmed', counts.confirmed],
-      ['done', 'Seen', counts.done], ['all', 'All', S.bookings.length]];
+    var chips = [['new', T('New'), counts.new], ['confirmed', T('Confirmed'), counts.confirmed],
+      ['done', T('Seen'), counts.done], ['all', T('All'), S.bookings.length]];
 
     main.innerHTML =
       '<div class="page-head"><div><h2>Bookings</h2>' +
@@ -320,8 +400,8 @@
           c[1] + ' <span style="opacity:.6">' + c[2] + '</span></button>';
       }).join('') + '</div>' +
       (list.length ? list.map(bookingCard).join('') :
-        '<div class="card"><div class="empty"><strong>Nothing here yet</strong>' +
-        (f === 'new' ? 'New booking requests will appear the moment a patient sends the form.' : 'No bookings in this list.') +
+        '<div class="card"><div class="empty"><strong>' + esc(T('Nothing here yet')) + '</strong>' +
+        esc(f === 'new' ? T('New booking requests will appear the moment a patient sends the form.') : T('No bookings in this list.')) +
         '</div></div>');
 
     Array.prototype.forEach.call(main.querySelectorAll('[data-filter]'), function (b) {
@@ -341,7 +421,7 @@
             prefer: 'return=minimal',
             body: { status: st, handled_by: S.me.id, handled_at: new Date().toISOString() }
           });
-          toast('Marked ' + (st === 'done' ? 'seen' : st) + '.');
+          toast(st === 'done' ? T('Booking marked as seen.') : st === 'confirmed' ? T('Booking confirmed.') : T('Booking cancelled.'));
           await render();
         } catch (err) {
           b.disabled = false;
@@ -353,33 +433,33 @@
 
   function bookingCard(b) {
     var dayTxt = b.preferred_day_text || b.preferred_date || 'Any day';
-    var pill = '<span class="pill pill-' + esc(b.status) + '">' +
-      esc(b.status === 'done' ? 'seen' : b.status) + '</span>';
+    var statusText = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New') : b.status === 'confirmed' ? T('Confirmed') : T('Cancelled');
+    var pill = '<span class="pill pill-' + esc(b.status) + '">' + esc(statusText) + '</span>';
     var waText = 'Hello ' + b.patient_name + ', this is Tooth Bond clinic about your appointment request.';
     var wa = 'https://wa.me/' + String(b.phone || '').replace(/[^\d]/g, '').replace(/^0/, '20') +
       '?text=' + encodeURIComponent(waText);
     var actions = [];
     if (b.status !== 'confirmed' && b.status !== 'done') {
-      actions.push('<button class="btn btn-gold btn-sm" type="button" data-status="confirmed" data-id="' + esc(b.id) + '">Confirm</button>');
+      actions.push('<button class="btn btn-gold btn-sm" type="button" data-status="confirmed" data-id="' + esc(b.id) + '">' + esc(T('Confirm')) + '</button>');
     }
     if (b.status !== 'done') {
-      actions.push('<button class="btn btn-ghost btn-sm" type="button" data-status="done" data-id="' + esc(b.id) + '">Mark seen</button>');
+      actions.push('<button class="btn btn-ghost btn-sm" type="button" data-status="done" data-id="' + esc(b.id) + '">' + esc(T('Mark seen')) + '</button>');
     }
     if (b.status !== 'cancelled' && b.status !== 'done') {
-      actions.push('<button class="btn btn-ghost btn-sm" type="button" data-status="cancelled" data-id="' + esc(b.id) + '">Cancel</button>');
+      actions.push('<button class="btn btn-ghost btn-sm" type="button" data-status="cancelled" data-id="' + esc(b.id) + '">' + esc(T('Cancel')) + '</button>');
     }
     return '<article class="card booking">' +
       '<div class="booking-top"><div><div class="booking-name">' + esc(b.patient_name) + '</div>' +
-      '<div class="when">Received ' + esc(ago(b.created_at)) + '</div></div>' + pill + '</div>' +
+      '<div class="when">' + esc(T('Received')) + ' ' + esc(ago(b.created_at)) + '</div></div>' + pill + '</div>' +
       '<div class="booking-meta">' +
-      '<span>Phone <b><a href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></b></span>' +
-      '<span>Needs <b>' + esc(b.service || 'Check-up') + '</b></span>' +
-      '<span>Wants <b>' + esc(dayTxt) + '</b>' + (b.preferred_time ? ' · ' + esc(b.preferred_time) : '') + '</span>' +
+      '<span>' + esc(T('Phone')) + ' <b><a href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></b></span>' +
+      '<span>' + esc(T('Needs')) + ' <b>' + esc(b.service ? T(b.service) : T('Check-up')) + '</b></span>' +
+      '<span>' + esc(T('Wants')) + ' <b>' + esc(dayTxt) + '</b>' + (b.preferred_time ? ' · ' + esc(T(b.preferred_time)) : '') + '</span>' +
       '</div>' +
       (b.notes ? '<div class="booking-notes">' + esc(b.notes) + '</div>' : '') +
       '<div class="booking-actions">' +
-      '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">Call</a>' +
-      '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+      '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' +
+      '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' +
       actions.join('') + '</div></article>';
   }
 
@@ -405,54 +485,59 @@
     }
 
     var late = myLateMinutes(myRow);
-    var state = 'Not marked yet';
-    if (myRow && myRow.status === 'absent') { state = 'Marked absent today'; }
-    else if (myRow && myRow.left_at) { state = 'Left at ' + hhmm(myRow.left_at); }
-    else if (myRow && myRow.arrived_at) { state = 'Here since ' + hhmm(myRow.arrived_at); }
+    var state = T('Not marked yet');
+    if (myRow && myRow.status === 'absent') { state = T('Marked absent today'); }
+    else if (myRow && myRow.left_at) { state = T('Left at {time}', { time: hhmm(myRow.left_at) }); }
+    else if (myRow && myRow.arrived_at) { state = T('Here since {time}', { time: hhmm(myRow.arrived_at) }); }
 
     var shift = String(S.me.shift_start || '10:00').slice(0, 5);
-    var html =
-      '<div class="page-head"><div><h2>My day</h2><div class="page-sub">' +
-      esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.tz })) +
-      ' · your shift starts ' + esc(shift) + '</div></div></div>' +
+    var dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.tz });
+    var html;
 
-      '<div class="card"><div class="stamp-grid">' +
-      stampBtn('arrived', 'I have arrived', 'Record the time you came in', myRow && myRow.arrived_at) +
-      stampBtn('left', 'I am leaving', 'Record the time you go home', myRow && myRow.left_at) +
-      stampBtn('absent', 'I am absent today', 'Mark the day as not worked', myRow && myRow.status === 'absent') +
-      '</div>' +
-      '<div class="today-row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">' +
-      '<div><div class="who-name">' + esc(state) + '</div>' +
-      '<div class="muted">' + (late > 0 ? 'Late by ' + late + ' min' : (myRow && myRow.arrived_at ? 'On time' : 'Nothing recorded today')) + '</div></div>' +
-      (late > 0 ? '<span class="pill pill-late">' + late + ' min late</span>' : '') +
-      '</div></div>' +
-
-      '<div class="note-band">Times are stamped by the clinic system the moment you press. ' +
-      'If you press by mistake, press the right button again.</div>';
+    if (isDoctor()) {
+      /* The doctor supervises: she does not clock in or out. */
+      html = '<div class="page-head"><div><h2>' + esc(T('My day')) + '</h2><div class="page-sub">' + esc(dateLine) +
+        ' · ' + esc(T('You supervise. Your own hours are not recorded.')) + '</div></div></div>';
+    } else {
+      html = '<div class="page-head"><div><h2>' + esc(T('My day')) + '</h2><div class="page-sub">' + esc(dateLine) +
+        ' · ' + esc(T('your shift starts {time}', { time: shift })) + '</div></div></div>' +
+        '<div class="card"><div class="stamp-grid">' +
+        stampBtn('arrived', T('I have arrived'), T('Record the time you came in'), myRow && myRow.arrived_at) +
+        stampBtn('left', T('I am leaving'), T('Record the time you go home'), myRow && myRow.left_at) +
+        stampBtn('absent', T('I am absent today'), T('Mark the day as not worked'), myRow && myRow.status === 'absent') +
+        '</div>' +
+        '<div class="today-row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">' +
+        '<div><div class="who-name">' + esc(state) + '</div>' +
+        '<div class="muted">' + esc(late > 0 ? T('Late by {n} min', { n: late }) : (myRow && myRow.arrived_at ? T('On time') : T('Nothing recorded today'))) + '</div></div>' +
+        (late > 0 ? '<span class="pill pill-late">' + esc(T('{n} min late', { n: late })) + '</span>' : '') +
+        '</div></div>' +
+        '<div class="note-band">' + esc(T('Times are stamped by the clinic system the moment you press. If you press by mistake, press the right button again.')) + '</div>';
+    }
 
     if (isDoctor()) {
       var present = 0, absent = 0, notMarked = 0;
-      S.staff.forEach(function (s) {
+      var team = S.staff.filter(function (s) { return s.is_active && s.role !== 'doctor'; });
+      team.forEach(function (s) {
         var r = null;
         rows.forEach(function (x) { if (x.user_id === s.id) { r = x; } });
         if (!r || (!r.arrived_at && r.status !== 'absent')) { notMarked++; }
         else if (r.status === 'absent') { absent++; }
         else { present++; }
       });
-      html += '<div class="section-title">Today in the clinic</div>' +
+      html += '<div class="section-title">' + esc(T('Today in the clinic')) + '</div>' +
         '<div class="stat-grid" style="margin-bottom:14px">' +
-        stat('Here', present) + stat('Absent', absent) + stat('Not marked', notMarked) +
-        stat('Team', S.staff.filter(function (s) { return s.is_active; }).length) + '</div>' +
-        '<div class="card">' + S.staff.map(function (s) {
-          if (!s.is_active) { return ''; }
+        stat(T('Here'), present) + stat(T('Absent'), absent) + stat(T('Not marked'), notMarked) +
+        stat(T('Team'), team.length) + '</div>' +
+        '<div class="card">' + (team.length ? '' : '<div class="empty">' + esc(T('No assistants yet.')) + '</div>') + S.staff.map(function (s) {
+          if (!s.is_active || s.role === 'doctor') { return ''; }
           var r = null;
           rows.forEach(function (x) { if (x.user_id === s.id) { r = x; } });
-          var detail = 'Not marked yet';
-          var pill = '<span class="pill">waiting</span>';
-          if (r && r.status === 'absent') { detail = 'Absent'; pill = '<span class="pill pill-absent">absent</span>'; }
+          var detail = T('Not marked yet');
+          var pill = '<span class="pill">' + esc(T('waiting')) + '</span>';
+          if (r && r.status === 'absent') { detail = T('Absent'); pill = '<span class="pill pill-absent">' + esc(T('absent')) + '</span>'; }
           else if (r && r.arrived_at) {
-            detail = 'Came ' + hhmm(r.arrived_at) + (r.left_at ? ' · left ' + hhmm(r.left_at) : '');
-            pill = '<span class="pill pill-present">present</span>';
+            detail = T('Came {time}', { time: hhmm(r.arrived_at) }) + (r.left_at ? ' · ' + T('left {time}', { time: hhmm(r.left_at) }) : '');
+            pill = '<span class="pill pill-present">' + esc(T('present')) + '</span>';
           }
           return '<div class="today-row"><div><div class="who-name">' + esc(s.full_name) + '</div>' +
             '<div class="muted">' + esc(detail) + '</div></div>' + pill + '</div>';
@@ -467,9 +552,9 @@
         try {
           var res = await api('rpc/tb_stamp', { method: 'POST', body: { p_action: action } });
           var row = Array.isArray(res) ? res[0] : res;
-          var msg = action === 'arrived' ? 'Arrived at ' + hhmm(row && row.arrived_at)
-            : action === 'left' ? 'Leaving at ' + hhmm(row && row.left_at)
-            : 'Marked absent for today.';
+          var msg = action === 'arrived' ? T('Arrived at {time}', { time: hhmm(row && row.arrived_at) })
+            : action === 'left' ? T('Leaving at {time}', { time: hhmm(row && row.left_at) })
+            : T('Marked absent for today.');
           toast(msg);
           await render();
         } catch (err) {
@@ -553,8 +638,10 @@
     S.monthRows = (await api('tb_attendance?select=*&work_date=gte.' + from + '&work_date=lte.' + to)) || [];
     var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
     var today = todayISO();
+    /* Assistants only: the doctor supervises and is not on the attendance list. */
     var people = S.staff.filter(function (s) {
-      if (s.is_active || s.id === S.me.id) { return true; }
+      if (s.role === 'doctor') { return false; }
+      if (s.is_active) { return true; }
       return S.monthRows.some(function (r) { return r.user_id === s.id; });
     });
 
@@ -563,13 +650,13 @@
       var rateLate = Number(p.late_rate_per_minute || 0);
       var rateAbsent = Number(p.absence_rate_per_day || 0);
       var calcBits = [];
-      if (sum.chargeable > 0) { calcBits.push(sum.chargeable + ' min late × ' + money(rateLate)); }
-      if (sum.absent > 0) { calcBits.push(sum.absent + ' day(s) × ' + money(rateAbsent)); }
+      if (sum.chargeable > 0) { calcBits.push(T('{n} min late × {rate}', { n: sum.chargeable, rate: money(rateLate) })); }
+      if (sum.absent > 0) { calcBits.push(T('{n} day(s) × {rate}', { n: sum.absent, rate: money(rateAbsent) })); }
       var rulesMissing = (rateLate === 0 && rateAbsent === 0);
       var dayList = !isDoctor() ? '<div class="day-list">' + sum.days.map(function (d) {
-        var lbl = d.state === 'absent' ? 'Absent' : (d.state === 'late' ? 'Late ' + d.late + ' min' : 'Present');
+        var lbl = d.state === 'absent' ? T('Absent') : (d.state === 'late' ? T('Late {n} min', { n: d.late }) : T('Present'));
         var time = d.in ? d.in + (d.out ? ' – ' + d.out : '') : '';
-        return '<div class="day-item"><span>' + esc(new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })) + '</span>' +
+        return '<div class="day-item"><span>' + esc(new Date(d.date + 'T12:00:00Z').toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })) + '</span>' +
           '<span class="muted">' + esc(time) + '</span><span>' + esc(lbl) + '</span></div>';
       }).join('') + '</div>' : '';
 
@@ -577,21 +664,21 @@
         '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
         '<span class="avatar">' + esc(initials(p.full_name)) + '</span>' +
         '<div><div class="staff-name">' + esc(p.full_name) + '</div>' +
-        '<div class="muted">' + esc(p.role === 'doctor' ? 'Doctor' : 'Assistant') + ' · shift ' + esc(String(p.shift_start).slice(0, 5)) + '</div></div></div></div>' +
+        '<div class="muted">' + esc(p.role === 'doctor' ? T('Doctor') : T('Assistant')) + ' · ' + esc(T('shift {time}', { time: String(p.shift_start).slice(0, 5) })) + '</div></div></div></div>' +
         '<div class="stat-grid" style="margin-top:12px">' +
-        stat('Days present', sum.present) + stat('Days absent', sum.absent) +
-        stat('Times late', sum.lateTimes) + stat('Minutes late', sum.lateMinutes, 'min') + '</div>' +
-        '<div class="deduct"><div class="k" style="font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#8a5a20;font-weight:700">Deduction this month</div>' +
+        stat(T('Days present'), sum.present) + stat(T('Days absent'), sum.absent) +
+        stat(T('Times late'), sum.lateTimes) + stat(T('Minutes late'), sum.lateMinutes, T('min')) + '</div>' +
+        '<div class="deduct"><div class="k" style="font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#8a5a20;font-weight:700">' + esc(T('Deduction this month')) + '</div>' +
         '<div class="amt">' + esc(money(sum.deduction)) + '</div>' +
-        '<div class="calc">' + (calcBits.length ? esc(calcBits.join('  +  ')) : (rulesMissing ? 'No deduction rules set for this person yet.' : 'Nothing to deduct.')) + '</div></div>' +
+        '<div class="calc">' + esc(calcBits.length ? calcBits.join('  +  ') : (rulesMissing ? T('No deduction rules set for this person yet.') : T('Nothing to deduct.'))) + '</div></div>' +
         dayList + '</article>';
     }).join('');
 
     main.innerHTML =
-      '<div class="page-head"><div><h2>Month</h2><div class="page-sub">' + esc(monthLabel(month)) +
-      ' · working days ' + esc(workDays.map(function (d) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]; }).join(', ')) +
+      '<div class="page-head"><div><h2>' + esc(T('Month')) + '</h2><div class="page-sub">' + esc(monthLabel(month)) +
+      ' · ' + esc(T('working days')) + ' ' + esc(workDays.map(function (d) { return T(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]); }).join(', ')) +
       '</div></div></div>' +
-      '<div class="card card-tight"><label class="field" style="margin:0"><span>Month</span>' +
+      '<div class="card card-tight"><label class="field" style="margin:0"><span>' + esc(T('Month')) + '</span>' +
       '<input type="month" id="monthPick" value="' + esc(month) + '"></label></div>' +
       (rulesMissingNote(people) ) +
       body;
@@ -605,9 +692,9 @@
   function rulesMissingNote(people) {
     var missing = people.filter(function (p) { return Number(p.late_rate_per_minute || 0) === 0 && Number(p.absence_rate_per_day || 0) === 0; });
     if (!missing.length || !isDoctor()) { return ''; }
-    return '<div class="warn-band" style="margin-bottom:14px">Deduction rules are not set for ' +
-      esc(missing.map(function (p) { return p.full_name; }).join(', ')) +
-      '. Open Team, choose the person, and add the late and absence rates.</div>';
+    return '<div class="warn-band" style="margin-bottom:14px">' +
+      esc(T('Deduction rules are not set for {names}. Open Team, choose the person, and add the late and absence rates.',
+        { names: missing.map(function (p) { return p.full_name; }).join(', ') })) + '</div>';
   }
 
   /* ---------------- team (doctor) ---------------- */
@@ -620,11 +707,11 @@
       '<div class="page-head"><div><h2>Team</h2><div class="page-sub">Who can sign in, and the rules for pay.</div></div>' +
       '<button class="btn btn-primary btn-sm" type="button" id="addStaffBtn">Add person</button></div>' +
       S.staff.map(function (s) {
-        var facts = '<span>Login <b>' + esc(s.username) + '</b></span>' +
-          '<span>Shift <b>' + esc(String(s.shift_start).slice(0, 5)) + '</b></span>' +
-          '<span>Grace <b>' + esc(s.grace_minutes) + ' min</b></span>' +
-          '<span>Late <b>' + esc(money(s.late_rate_per_minute)) + '/min</b></span>' +
-          '<span>Absent <b>' + esc(money(s.absence_rate_per_day)) + '/day</b></span>';
+        var facts = '<span>' + esc(T('Login')) + ' <b>' + esc(s.username) + '</b></span>' +
+          '<span>' + esc(T('Shift')) + ' <b>' + esc(String(s.shift_start).slice(0, 5)) + '</b></span>' +
+          '<span>' + esc(T('Grace')) + ' <b>' + esc(s.grace_minutes) + ' ' + esc(T('min')) + '</b></span>' +
+          '<span>' + esc(T('Late pay')) + ' <b>' + esc(money(s.late_rate_per_minute)) + esc(T('/min')) + '</b></span>' +
+          '<span>' + esc(T('Absent pay')) + ' <b>' + esc(money(s.absence_rate_per_day)) + esc(T('/day')) + '</b></span>';
         var actions = '<button class="btn btn-ghost btn-sm" type="button" data-edit="' + esc(s.id) + '">Edit rules</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-pass="' + esc(s.id) + '">New password</button>';
         if (s.id !== S.me.id) {
@@ -636,8 +723,8 @@
           '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
           '<span class="avatar">' + esc(initials(s.full_name)) + '</span>' +
           '<div><div class="staff-name">' + esc(s.full_name) + (s.id === S.me.id ? ' <span class="muted">(you)</span>' : '') + '</div>' +
-          '<div class="muted">' + esc(s.role === 'doctor' ? 'Doctor · full access' : 'Assistant') +
-          (s.is_active ? '' : ' · removed, cannot sign in') + '</div></div></div></div>' +
+          '<div class="muted">' + esc(s.role === 'doctor' ? T('Doctor · full access') : T('Assistant')) +
+          (s.is_active ? '' : ' · ' + esc(T('removed, cannot sign in'))) + '</div></div></div></div>' +
           '<div class="staff-facts">' + facts + '</div>' +
           '<div class="staff-actions">' + actions + '</div></article>';
       }).join('') +
@@ -872,6 +959,7 @@
         S.settings = (await api('tb_settings?select=*&id=eq.1'))[0] || null;
         renderTabs();
         await render();
+        rtConnect();
       } catch (e2) {
         err.textContent = e2.message || 'Could not sign in.';
         $('loginView').hidden = false;
@@ -882,11 +970,25 @@
       }
     });
     $('signOutBtn').addEventListener('click', function () { signOut(); });
+    var langBtn = $('langBtn');
+    if (langBtn) {
+      langBtn.addEventListener('click', function () {
+        window.TB_I18N.switchTo(window.TB_I18N.lang() === 'ar' ? 'en' : 'ar', function () {
+          if (S.me) { renderTabs(); render(); } else { window.TB_I18N.applyDom(document.body); }
+        });
+      });
+    }
     $('whoBtn').addEventListener('click', function () { if (S.me) { accountSheet(); } });
     $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) { closeSheet(); } });
   }
 
+  function start() {
+    window.TB_I18N.applyShell();
+    window.TB_I18N.applyDom(document.body);
+    wire();
+    boot();
+  }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { wire(); boot(); });
-  } else { wire(); boot(); }
+    document.addEventListener('DOMContentLoaded', start);
+  } else { start(); }
 })();

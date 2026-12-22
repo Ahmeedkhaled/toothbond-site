@@ -180,3 +180,27 @@ button{font-family:inherit}
   .stamp-grid{grid-template-columns:repeat(3,1fr)}
   .booking-actions .btn{flex:0 0 auto}
 }
+
+/* ---------- logo lockup, language switch, Arabic ---------- */
+.brand-lockup { height: 34px; width: auto; display: block; }
+.brand-lockup-light { height: 46px; }
+.login .brand { display: block; }
+.login .brand .brand-sub { display: block; margin-top: 10px; }
+.lang-btn {
+  background: #ffffff1a; border: 1px solid #ffffff2e; color: #fff; border-radius: 999px;
+  padding: 7px 12px; font-size: .8rem; font-weight: 600; cursor: pointer; min-height: 38px; white-space: nowrap;
+}
+.lang-btn:hover { background: #ffffff2b; }
+
+html.lang-ar body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif; }
+html.lang-ar .booking-name, html.lang-ar .staff-name { letter-spacing: 0; }
+
+html[dir="rtl"] .stamp-btn { text-align: right; }
+html[dir="rtl"] .booking-notes { border-left: 0; border-right: 3px solid var(--gold-soft); }
+html[dir="rtl"] .error, html[dir="rtl"] .muted, html[dir="rtl"] .page-sub { text-align: right; }
+html[dir="rtl"] .topbar-brand { direction: ltr; }
+html[dir="rtl"] .brand-lockup { direction: ltr; }
+html[dir="rtl"] .day-item, html[dir="rtl"] .today-row { text-align: right; }
+html[dir="rtl"] .booking-actions .btn, html[dir="rtl"] .staff-actions .btn { direction: rtl; }
+html[dir="rtl"] .chips { flex-direction: row-reverse; }
+html[dir="rtl"] .deduct .calc, html[dir="rtl"] .stat .v { text-align: right; }
