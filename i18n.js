@@ -456,7 +456,7 @@
     "{n} hours above target": "زيادة {n} ساعة عن الهدف",
     "{n} hours short": "ناقص {n} ساعة",
     "{h} hours of {t}": "{h} ساعة من {t}",
-    "{n} open day(s) not counted yet": "{n} يوم مفتوح لسه مش محسوب",
+    "{n} day(s) had no leaving time, counted at {h} hours": "{n} يوم من غير وقت انصراف، اتحسبوا {h} ساعة",
     "Details": "التفاصيل",
     "Add money": "إضافة مبلغ",
     "Deduct money": "خصم مبلغ",
@@ -464,6 +464,7 @@
     "Hours worked": "الساعات العمل",
     "{n} hours short of target": "{n} ساعة أقل من الهدف",
     "On target, nothing added or taken": "على الهدف، لا إضافة ولا خصم",
+    "no automatic bonus": "بدون بونص تلقائي",
     "Added by hand": "مضاف يدويًا",
     "Deducted by hand": "مخصوم يدويًا",
     "Net this month": "الصافي هذا الشهر",
@@ -562,7 +563,6 @@
     "Base salary in the month": "الراتب الأساسي في الشهر",
     "Target hours in the month": "ساعات الهدف في الشهر",
     "Taken off per hour short": "خصم لكل ساعة ناقصة",
-    "Added per hour above": "إضافة لكل ساعة زيادة",
     "Outside doctor share (%)": "نسبة الدكتور الخارجي (%)",
     "These five numbers are the only place the pay rates live. Change one and every month view follows.": "الأرقام الخمسة دي هي المكان الوحيد لمعدلات الدفع. غيّر واحد وكل شاشات الشهر بتتغير."
   };

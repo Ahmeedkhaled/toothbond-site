@@ -318,10 +318,18 @@
   }
   function sheet(html) {
     var d = $('sheet');
-    $('sheetForm').innerHTML = html;
+    /* A fresh form node every time: a reused one would keep the submit handlers of
+       the sheet before it, and one tap would save twice. */
+    var old = $('sheetForm');
+    var fresh = document.createElement('form');
+    fresh.method = 'dialog';
+    fresh.className = 'sheet-inner';
+    fresh.id = 'sheetForm';
+    fresh.innerHTML = html;
+    if (old && old.parentNode) { old.parentNode.replaceChild(fresh, old); } else { d.appendChild(fresh); }
     if (typeof d.showModal === 'function') { d.showModal(); } else { d.setAttribute('open', ''); }
-    window.TB_I18N.applyDom($('sheetForm'));
-    return $('sheetForm');
+    window.TB_I18N.applyDom(fresh);
+    return fresh;
   }
   function closeSheet() {
     var d = $('sheet');
@@ -378,6 +386,8 @@
       }
     }
     var bar = $('tabbar');
+    bar.classList.toggle('is-many', tabs.length > 5);
+    document.body.classList.toggle('many-tabs', tabs.length > 5);
     bar.innerHTML = tabs.map(function (t) {
       return '<button class="tab' + (S.tab === t.id ? ' is-on' : '') + '" type="button" data-tab="' + t.id + '">' +
         ICONS[t.icon] + '<span>' + t.label + '</span></button>';
@@ -752,7 +762,7 @@
 
     if (isDoctor()) {
       var present = 0, absent = 0, notMarked = 0;
-      var team = S.staff.filter(function (s) { return s.is_active && s.role !== 'doctor'; });
+      var team = S.staff.filter(function (s) { return s.is_active && s.role !== 'doctor' && s.role !== 'external'; });
       team.forEach(function (s) {
         var r = null;
         rows.forEach(function (x) { if (x.user_id === s.id) { r = x; } });
@@ -765,7 +775,7 @@
         stat(T('Here'), present) + stat(T('Absent'), absent) + stat(T('Not marked'), notMarked) +
         stat(T('Team'), team.length) + '</div>' +
         '<div class="card">' + (team.length ? '' : '<div class="empty">' + esc(T('No assistants yet.')) + '</div>') + S.staff.map(function (s) {
-          if (!s.is_active || s.role === 'doctor') { return ''; }
+          if (!s.is_active || s.role === 'doctor' || s.role === 'external') { return ''; }
           var r = null;
           rows.forEach(function (x) { if (x.user_id === s.id) { r = x; } });
           var detail = T('Not marked yet');
@@ -890,7 +900,7 @@
     var today = todayISO();
     /* Assistants only: the doctor supervises and is not on the attendance list. */
     var people = S.staff.filter(function (s) {
-      if (s.role === 'doctor') { return false; }
+      if (s.role === 'doctor' || s.role === 'external') { return false; }
       if (s.is_active) { return true; }
       return S.monthRows.some(function (r) { return r.user_id === s.id; });
     });
@@ -1337,10 +1347,8 @@
       '<input id="rBase" type="number" min="0" step="50" inputmode="decimal" value="' + esc(moneyRules().base) + '"></label>' +
       '<label class="field"><span>Target hours in the month</span>' +
       '<input id="rTarget" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().target) + '"></label></div>' +
-      '<div class="field-row"><label class="field"><span>Taken off per hour short</span>' +
+      '<label class="field"><span>Taken off per hour short</span>' +
       '<input id="rDeduct" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().deduct) + '"></label>' +
-      '<label class="field"><span>Added per hour above</span>' +
-      '<input id="rBonus" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().bonus) + '"></label></div>' +
       '<label class="field"><span>Outside doctor share (%)</span>' +
       '<input id="rPct" type="number" min="0" max="100" step="1" inputmode="decimal" value="' + esc(moneyRules().pct) + '"></label>' +
       '<p class="muted" style="margin:-4px 0 14px">These five numbers are the only place the pay rates live. Change one and every month view follows.</p>' +
@@ -1386,7 +1394,6 @@
             salary_base: Number($('rBase').value || 0),
             target_hours: Number($('rTarget').value || 0),
             deduct_per_hour: Number($('rDeduct').value || 0),
-            bonus_per_hour: Number($('rBonus').value || 0),
             external_share_pct: Number($('rPct').value || 0),
             updated_at: new Date().toISOString()
           }
@@ -1531,7 +1538,6 @@
       base: Number(s.salary_base != null ? s.salary_base : 3700),
       target: Number(s.target_hours != null ? s.target_hours : 182),
       deduct: Number(s.deduct_per_hour != null ? s.deduct_per_hour : 50),
-      bonus: Number(s.bonus_per_hour != null ? s.bonus_per_hour : 50),
       pct: Number(s.external_share_pct != null ? s.external_share_pct : 35)
     };
   }
@@ -1541,15 +1547,23 @@
   }
 
   /* Hours are the attendance records: from the arrival stamp to the leaving stamp. */
-  function hoursOf(rows, id) {
-    var hours = 0, open = 0;
+  function hoursOf(rows, id, dayHours) {
+    var hours = 0, open = 0, today = todayISO();
     rows.forEach(function (r) {
       if (r.user_id !== id) { return; }
       if (r.arrived_at && r.left_at) {
         var h = (new Date(r.left_at).getTime() - new Date(r.arrived_at).getTime()) / 3600000;
         if (h > 0) { hours += h; }
-      } else if (r.arrived_at && !r.left_at) {
+      } else if (r.arrived_at) {
+        /* Someone forgot to press "I am leaving". The day still counts, at a full
+           day's hours, or at the time since they arrived if the day is today. */
         open++;
+        if (r.work_date === today) {
+          var el = (Date.now() - new Date(r.arrived_at).getTime()) / 3600000;
+          hours += Math.max(0, Math.min(dayHours, el));
+        } else {
+          hours += dayHours;
+        }
       }
     });
     return { hours: hours, open: open };
@@ -1557,10 +1571,13 @@
 
   function salaryFor(person, rows, month) {
     var R = moneyRules();
-    var w = hoursOf(rows, person.id);
+    var dayHours = Math.round((R.target / 26) * 10) / 10;
+    var w = hoursOf(rows, person.id, dayHours);
     var hours = Math.round(w.hours * 100) / 100;
     var diff = Math.round((hours - R.target) * 100) / 100;
-    var hoursMoney = Math.round((diff >= 0 ? diff * R.bonus : diff * R.deduct) * 100) / 100;
+    /* Only the shortfall is automatic. Anything above the target is the doctor's
+       call, added with the + button. */
+    var hoursMoney = diff < 0 ? Math.round(diff * R.deduct * 100) / 100 : 0;
     var adds = 0, deducts = 0, entries = [];
     (S.adj || []).forEach(function (a) {
       if (a.user_id !== person.id) { return; }
@@ -1570,9 +1587,9 @@
     });
     var net = Math.round((R.base + hoursMoney + adds - deducts) * 100) / 100;
     return {
-      hours: hours, open: w.open, diff: diff, hoursMoney: hoursMoney,
+      hours: hours, open: w.open, dayHours: dayHours, diff: diff, hoursMoney: hoursMoney,
       adds: adds, deducts: deducts, net: net,
-      base: R.base, target: R.target, deduct: R.deduct, bonus: R.bonus, entries: entries
+      base: R.base, target: R.target, deduct: R.deduct, entries: entries
     };
   }
 
@@ -1584,7 +1601,7 @@
       '<div class="pay-top"><span class="pk">' + esc(T('Salary this month')) + '</span>' +
       '<span class="pamt">' + esc(money(sum.net)) + '</span></div>' +
       '<div class="pay-sub">' + esc(T('{h} hours of {t}', { h: hrs(sum.hours), t: hrs(sum.target) })) + ' · ' + esc(line) + '</div>' +
-      (sum.open ? '<div class="pay-sub">' + esc(T('{n} open day(s) not counted yet', { n: sum.open })) + '</div>' : '') +
+      (sum.open ? '<div class="pay-sub">' + esc(T('{n} day(s) had no leaving time, counted at {h} hours', { n: sum.open, h: hrs(sum.dayHours) })) + '</div>' : '') +
       '<div class="pay-actions">' +
       '<button class="btn btn-ghost btn-sm" type="button" data-saldet="' + esc(person.id) + '">' + esc(T('Details')) + '</button>' +
       (canEdit
@@ -1605,7 +1622,7 @@
     if (sum.diff < 0) {
       lines += payRow(T('{n} hours short of target', { n: hrs(-sum.diff) }) + ' × ' + money(sum.deduct), '− ' + money(-sum.hoursMoney));
     } else if (sum.diff > 0) {
-      lines += payRow(T('{n} hours above target', { n: hrs(sum.diff) }) + ' × ' + money(sum.bonus), '+ ' + money(sum.hoursMoney));
+      lines += payRow(T('{n} hours above target', { n: hrs(sum.diff) }) + ' · ' + T('no automatic bonus'), '—');
     } else {
       lines += payRow(T('On target, nothing added or taken'), money(0));
     }

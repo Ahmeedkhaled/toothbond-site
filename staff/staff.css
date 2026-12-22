@@ -77,6 +77,10 @@ button{font-family:inherit}
   color:var(--slate-soft);font-size:.68rem;font-weight:600;cursor:pointer;min-height:56px;white-space:nowrap}
 .tab svg{width:22px;height:22px}
 .tabbar::-webkit-scrollbar{display:none}
+.tabbar.is-many{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);overflow:visible}
+.tabbar.is-many .tab{min-height:50px;padding:7px 4px 6px}
+body.many-tabs .main{padding-bottom:calc(232px + env(safe-area-inset-bottom))}
+body.many-tabs .toast{bottom:calc(214px + env(safe-area-inset-bottom))}
 .tab.is-on{color:var(--ink)}
 .tab.is-on svg{stroke:var(--gold)}
 .tab .dot{position:absolute;margin-left:26px;margin-top:-2px;background:var(--bad);color:#fff;border-radius:999px;
