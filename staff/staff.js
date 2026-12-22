@@ -812,15 +812,21 @@
       '<div class="page-head"><div><h2>' + esc(T('Month')) + '</h2><div class="page-sub">' + esc(monthLabel(month)) +
       ' · ' + esc(T('working days')) + ' ' + esc(workDays.map(function (d) { return T(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]); }).join(', ')) +
       '</div></div></div>' +
-      '<div class="card card-tight"><label class="field" style="margin:0"><span>' + esc(T('Month')) + '</span>' +
-      '<input type="month" id="monthPick" value="' + esc(month) + '"></label></div>' +
+      '<div class="card card-tight month-nav">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="monPrev" aria-label="Previous month">&#8249;</button>' +
+      '<div class="month-name">' + esc(monthLabel(month)) + '</div>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="monNext" aria-label="Next month">&#8250;</button></div>' +
       (rulesMissingNote(people) ) +
       body;
 
-    $('monthPick').addEventListener('change', function () {
-      S.month = $('monthPick').value || month;
+    function monShift(delta) {
+      var b = month.split('-');
+      var d = new Date(Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10) - 1 + delta, 1));
+      S.month = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
       render();
-    });
+    }
+    $('monPrev').addEventListener('click', function () { monShift(-1); });
+    $('monNext').addEventListener('click', function () { monShift(1); });
   }
 
   function rulesMissingNote(people) {
