@@ -422,6 +422,8 @@
     /* ---------- the notice at the form ---------- */
     "Sending this form sends your request to the clinic right away. WhatsApp is a separate message you send after.": "إرسال هذا النموذج يوصل طلبك إلى العيادة فورًا. واتساب رسالة منفصلة ترسلها بعد ذلك.",
     "Your request is received, not yet confirmed. The clinic replies with a time.": "طلبك يصل إلى العيادة، ولم يُؤكَّد بعد. العيادة ترد عليك بموعد.",
+    "Pain, a tooth that chipped, a previous treatment": "ألم، سنّة مكسورة، علاج سابق",
+    "01X XXXX XXXX": "01X XXXX XXXX",
     "Please write your name.": "اكتب اسمك من فضلك.",
     "Please write a phone number we can reach you on.": "اكتب رقم هاتف يمكننا الوصول إليه.",
     "Choose the treatment you need, or pick a check-up.": "اختر العلاج الذي تحتاجه، أو اختر فحصًا.",
