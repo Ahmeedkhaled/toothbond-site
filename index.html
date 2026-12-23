@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 03:16 doctor -->
+<!-- build 2026-12-23 03:24 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -552,7 +552,25 @@ html[dir="rtl"] .signature { margin-inline: 0; }
 .step p { font-size: .89rem; margin: 0; }
 
 /* ---------- work ---------- */
-.work-grid { align-items: start; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+/* Cases: one row that scrolls sideways. A finger swipe, a trackpad, shift+wheel
+   and the scrollbar all move it; nothing moves on its own. The row inherits the
+   page direction, so in Arabic it starts at the right and moves left. */
+.work-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 82%;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 14px;
+  align-items: start;
+  scrollbar-width: thin;
+}
+.work-card { scroll-snap-align: start; }
+.work-grid:focus-visible { outline: 2px solid var(--deep); outline-offset: 4px; border-radius: 14px; }
+@media (min-width: 760px) { .work-grid { grid-auto-columns: minmax(0, 360px); } }
 .work-card { margin: 0; }
 .work-frame {
   position: relative;
@@ -1267,7 +1285,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </p>
       </div>
 
-      <div class="grid work-grid">
+      <div class="grid work-grid" role="region" aria-label="Case photographs" tabindex="0">
         <!-- One <figure> per case, in the order they appear. To add a case: put the photo in
              the repo root, copy a figure, change src, alt, --case-ratio (the
              photo's own width / height, so nothing gets cropped) and the caption.
