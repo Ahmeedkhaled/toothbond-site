@@ -335,3 +335,6 @@ html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}
 .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 /* Money: isolated but keeps the page's own direction, so Arabic reads "6,000 ج.م". */
 .money { unicode-bidi: isolate; white-space: nowrap; }
+
+/* Who booked it, on the inbox card: quiet, under the notes. */
+.booking-by { font-size: .84rem; color: var(--teal); font-weight: 650; margin: 2px 0 8px; }

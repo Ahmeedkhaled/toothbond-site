@@ -380,11 +380,15 @@
     var tabs;
     if (isExternal()) {
       tabs = [{ id: 'extwork', label: 'My work', icon: 'day' },
-        { id: 'extmat', label: 'Materials', icon: 'box' }];
+        { id: 'extmat', label: 'Materials', icon: 'box' },
+        { id: 'book', label: 'Book', icon: 'inbox' }];
     } else {
       tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' },
         { id: 'agenda', label: 'Today', icon: 'day' },
         { id: 'patients', label: 'Patients', icon: 'team' }];
+      if (isDoctor()) {
+        tabs.push({ id: 'book', label: 'Book', icon: 'inbox' });
+      }
       if (!isReception()) {
         tabs.push({ id: 'day', label: 'My day', icon: 'day' });
         tabs.push({ id: 'month', label: 'Month', icon: 'money' });
@@ -433,14 +437,17 @@
     var main = $('main');
     try {
       if (isExternal()) {
-        if (S.tab !== 'extwork' && S.tab !== 'extmat') { S.tab = 'extwork'; renderTabs(); }
-        if (S.tab === 'extmat') { await viewExtMaterials(main); } else { await viewExtWork(main); }
+        if (S.tab !== 'extwork' && S.tab !== 'extmat' && S.tab !== 'book') { S.tab = 'extwork'; renderTabs(); }
+        if (S.tab === 'extmat') { await viewExtMaterials(main); }
+        else if (S.tab === 'book') { await viewBook(main); }
+        else { await viewExtWork(main); }
       } else if (isReception() && S.tab !== 'bookings') {
         S.tab = 'bookings'; renderTabs();
       }
       if (isExternal()) {
         /* handled above */
       } else if (S.tab === 'bookings') { await viewBookings(main); }
+      else if (S.tab === 'book' && (isDoctor() || isExternal())) { await viewBook(main); }
       else if (S.tab === 'agenda') { await viewAgenda(main); }
       else if (S.tab === 'patients') { await viewPatients(main); }
       else if (S.tab === 'day') { await viewDay(main); }
@@ -623,6 +630,7 @@
       '<span>' + esc(T('Needs')) + ' <b>' + esc(b.service ? T(b.service) : T('Check-up')) + '</b></span>' +
       '<span>' + esc(T('Wants')) + ' <b>' + esc(dayTxt) + '</b>' + (b.preferred_time ? ' · ' + esc(T(b.preferred_time)) : '') + '</span>' +
       '</div>' +
+      (b.booked_by_name ? '<div class="booking-by">' + esc(T('Booked by {name}', { name: b.booked_by_name })) + '</div>' : '') +
       (b.notes ? '<div class="booking-notes">' + esc(b.notes) + '</div>' : '') +
       '<div class="booking-actions">' +
       '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' +
@@ -630,16 +638,59 @@
       actions.join('') + '</div></article>';
   }
 
+  /* ---------------- a doctor's own bookings ---------------- */
+  async function viewBook(main) {
+    var today = todayISO();
+    var mine = (await api('tb_bookings?select=*&booked_by=eq.' + S.me.id + '&order=preferred_date.asc&limit=100')) || [];
+    var todayRows = mine.filter(function (b) { return b.preferred_date === today; });
+    var next = mine.filter(function (b) { return b.preferred_date && b.preferred_date > today; });
+    var dateLine = new Date().toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.tz });
+
+    function row(b) {
+      var st = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New')
+        : b.status === 'confirmed' ? T('Confirmed') : b.status === 'no_show' ? T('Did not come') : T('Cancelled');
+      var wa = b.phone ? waLink(b.phone, 'Hello ' + b.patient_name + ', this is Tooth Bond clinic about your appointment.') : null;
+      return '<div class="agenda-row">' +
+        '<div class="agenda-time">' + esc(b.preferred_time ? T(b.preferred_time) : '') + '</div>' +
+        '<div class="agenda-who"><div class="who-name">' + esc(b.patient_name) + '</div>' +
+        '<div class="muted">' + (b.phone ? ltr(b.phone) : '') +
+        (b.service ? ' · ' + esc(T(b.service)) : '') +
+        (b.preferred_date !== today ? ' · ' + esc(dayLabel(b.preferred_date)) : '') + '</div></div>' +
+        '<div class="agenda-actions"><span class="pill pill-' + esc(b.status) + '">' + esc(st) + '</span>' +
+        (b.phone ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' : '') +
+        (wa ? '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' : '') +
+        '</div></div>';
+    }
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Book a patient')) + '</h2>' +
+      '<div class="page-sub">' + esc(dateLine) + ' · ' + esc(T('Only the bookings you made show here.')) + '</div></div></div>' +
+      '<button class="btn btn-primary btn-block" type="button" id="bookAdd">' + esc(T('Add a booking')) + '</button>' +
+      '<div class="section-title">' + esc(T('Your bookings today')) + '</div>' +
+      '<div class="card">' + (todayRows.length ? todayRows.map(row).join('')
+        : '<div class="empty">' + esc(T('Nothing booked for today yet.')) + '</div>') + '</div>' +
+      (next.length ? '<div class="section-title">' + esc(T('Coming up')) + '</div>' +
+        '<div class="card">' + next.map(row).join('') + '</div>' : '');
+
+    main.querySelector('#bookAdd').addEventListener('click', function () {
+      newBookingSheet({ bookedBy: { id: S.me.id, name: S.me.full_name } });
+    });
+  }
+
   /* ---------------- a booking that did not come from the website ---------------- */
   var SOURCE_LABEL = { website: 'Website', whatsapp: 'WhatsApp', phone: 'Phone call', walkin: 'Walk-in', instagram: 'Instagram' };
   var SERVICES = ['Veneers', 'Composite bonding', 'Whitening', 'Implant', 'Gum treatment',
     'Root canal or filling', 'Pediatric dentistry', 'Orthodontics', 'Not sure, I need a check-up'];
 
-  function newBookingSheet() {
+  function newBookingSheet(opts) {
+    opts = opts || {};
+    var mine = opts.bookedBy || null;
     var today = todayISO();
     var form = sheet(
       '<h3>' + esc(T('Add a booking')) + '</h3>' +
-      '<p class="lede">' + esc(T('A request that came by phone, on WhatsApp, or at the desk.')) + '</p>' +
+      '<p class="lede">' + esc(mine
+        ? T('A patient you booked. It goes to the clinic inbox marked with your name, and shows on your own day.')
+        : T('A request that came by phone, on WhatsApp, or at the desk.')) + '</p>' +
       '<label class="field"><span>' + esc(T('Patient name')) + '</span>' +
       '<input name="patient_name" type="text" maxlength="120" required></label>' +
       '<label class="field"><span>' + esc(T('Phone')) + '</span>' +
@@ -685,7 +736,9 @@
             preferred_time: form.elements.preferred_time.value || null,
             notes: form.elements.notes.value.trim() || null,
             status: 'new',
-            source: form.elements.source.value
+            source: form.elements.source.value,
+            booked_by: mine ? mine.id : null,
+            booked_by_name: mine ? mine.name : null
           }
         });
         var row = rows && rows[0];
