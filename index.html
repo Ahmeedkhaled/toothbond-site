@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 02:20 doctor -->
+<!-- build 2026-12-23 02:14 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -453,7 +453,7 @@ a.fact-value:hover { color: var(--teal); }
   place-items: center;
 }
 .portrait-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.portrait-slot img:not([data-loaded]) { display: none; }
+.portrait-slot img:not([data-loaded]) { opacity: 0; }  /* opacity, not display:none: a lazy image that is display:none never starts loading */
 .portrait-initials {
   font-size: clamp(2.6rem, 7vw, 4rem);
   font-weight: 650;
@@ -1161,7 +1161,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         <p class="eyebrow">Your dentist</p>
         <h2>Dr. Ebtehal Hassan</h2>
         <p class="role">Dentist at Tooth Bond Dental Clinic</p>
-        <img class="signature" src="signature-dr-ebtehal.png" alt="Dr. Ebtehal Hassan's signature" width="456" height="95" loading="lazy" decoding="async" data-signature>
+        <img class="signature" src="signature-dr-ebtehal.png" alt="Dr. Ebtehal Hassan's signature" width="456" height="95" decoding="async" data-signature>
         <p class="dentist-line">She sees patients at the clinic in Al-Azarita, Alexandria.</p>
         <a class="link-arrow" href="#book">Book with Dr. Ebtehal</a>
       </div>
