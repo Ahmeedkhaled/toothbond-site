@@ -2149,16 +2149,7 @@
       });
     });
     Array.prototype.forEach.call(main.querySelectorAll('[data-off]'), function (b) {
-      b.addEventListener('click', async function () {
-        var id = b.getAttribute('data-off');
-        var person = S.staff.filter(function (s) { return s.id === id; })[0];
-        if (!confirm('Remove ' + (person ? person.full_name : 'this person') + '?\n\nThey will not be able to sign in any more. Their past attendance stays in the records, and you can let them back in here later.')) { return; }
-        try {
-          await callFn({ action: 'remove', id: id });
-          toast('Removed.');
-          await render();
-        } catch (err) { toast(err.message); }
-      });
+      b.addEventListener('click', function () { removeStaffSheet(b.getAttribute('data-off')); });
     });
     Array.prototype.forEach.call(main.querySelectorAll('[data-on]'), function (b) {
       b.addEventListener('click', async function () {
@@ -2189,6 +2180,49 @@
         toast('Saved.');
         await render();
       } catch (err) { toast(err.message); }
+    });
+  }
+
+  /* Locking a login replaces the person's password and stops them signing in, and the
+     button that does it sits next to an edit button on the same card. So it asks again on
+     a screen that names the person, and the button that finishes the job carries her name. */
+  function removeStaffSheet(id) {
+    var person = S.staff.filter(function (s) { return s.id === id; })[0];
+    if (!person) { return; }
+    var roleText = person.role === 'doctor' ? T('Doctor · full access')
+      : person.role === 'reception' ? T('Reception · bookings only')
+        : person.role === 'external' ? T('External doctor · own cases and materials only')
+          : T('Assistant');
+    var form = sheet(
+      '<h3 data-i18n-ar="' + esc('أقفل دخول ' + person.full_name + '؟') + '">' + esc('Lock ' + person.full_name + "'s login?") + '</h3>' +
+      '<p class="lede">' + esc(T('Their login stops working straight away and their password is replaced. Their attendance, bookings and everything they entered stay in the records, and you can let them back in from this screen.')) + '</p>' +
+      '<div class="warn-band">' + esc(T('Check the name below. This is the person who will not be able to sign in.')) + '</div>' +
+      '<div class="card" style="margin:0 0 14px"><div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
+      '<span class="avatar">' + esc(initials(person.full_name)) + '</span>' +
+      '<div><div class="staff-name">' + esc(person.full_name) + '</div>' +
+      '<div class="muted">' + esc(roleText) + ' · ' + esc(T('Login')) + ' <b>' + esc(person.username) + '</b></div>' +
+      '</div></div></div></div>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-danger btn-block" type="submit" data-i18n-ar="' + esc('اقفل دخول ' + person.full_name) + '">' + esc('Lock ' + person.full_name + "'s login") + '</button>' +
+      '</div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await callFn({ action: 'remove', id: id });
+        closeSheet();
+        toast(T('Removed.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        var box = form.querySelector('#sheetErr');
+        if (box) { box.textContent = err.message; }
+      }
     });
   }
 

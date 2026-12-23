@@ -357,6 +357,8 @@
     "Edit rules": "تعديل القواعد",
     "New password": "كلمة مرور جديدة",
     "Remove": "إزالة",
+    "Their login stops working straight away and their password is replaced. Their attendance, bookings and everything they entered stay in the records, and you can let them back in from this screen.": "دخولها هيتقفل على طول وكلمة السر هتتغيّر. الحضور والحجوزات وكل حاجة سجّلتها بتفضل في السجلات، وتقدروا ترجّعوها من نفس الشاشة.",
+    "Check the name below. This is the person who will not be able to sign in.": "اتأكد من الاسم اللي تحت. ده الشخص اللي مش هيعرف يدخل.",
     "Allow back in": "السماح بالدخول مرة أخرى",
     "Doctor · full access": "طبيبة · صلاحية كاملة",
     "Assistant · shift {time}": "مساعد · وردية {time}",
