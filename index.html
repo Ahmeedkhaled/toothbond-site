@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 03:52 doctor -->
+<!-- build 2026-12-23 03:58 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -552,40 +552,58 @@ html[dir="rtl"] .signature { margin-inline: 0; }
 .step p { font-size: .89rem; margin: 0; }
 
 /* ---------- work ---------- */
-/* Cases: one row that scrolls sideways. A finger swipe, a trackpad, shift+wheel
-   and the scrollbar all move it; nothing moves on its own. The row inherits the
-   page direction, so in Arabic it starts at the right and moves left. */
-.work-grid {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 82%;
-  gap: 16px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-  padding: 2px 0 14px;
-  align-items: start;
-  scrollbar-width: thin;
+/* Cases: one band that drifts on its own and loops without a seam. Every figure
+   is the same height, so the captions sit on one line and the strip reads clean;
+   each photo keeps its own width, so nothing is cropped. English drifts leftward,
+   Arabic rightward. The track holds the figures twice and slides by exactly half
+   its own width, so the second copy lands where the first one started. */
+.work-band {
+  --band-h: clamp(200px, 62vw, 320px);
+  position: relative;
+  overflow: hidden;
+  padding: 2px 0 4px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
 }
-.work-card { scroll-snap-align: start; }
-.work-grid:focus-visible { outline: 2px solid var(--deep); outline-offset: 4px; border-radius: 14px; }
-@media (min-width: 760px) { .work-grid { grid-auto-columns: 360px; } }
-.work-card { margin: 0; }
+.band-track { display: flex; width: max-content; will-change: transform; }
+.work-band[data-ready] .band-track { animation: tbBandLtr var(--band-dur, 60s) linear infinite; }
+@keyframes tbBandLtr { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@keyframes tbBandRtl { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(50%, 0, 0); } }
+html[dir="rtl"] .work-band[data-ready] .band-track { animation-name: tbBandRtl; }
+/* The clinic asked for the band to keep moving even where the phone asks for
+   less motion, so it is exempt from the global reduced-motion rule below. */
+@media (prefers-reduced-motion: reduce) {
+  .work-band[data-ready] .band-track {
+    animation-duration: var(--band-dur, 60s) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+.work-card {
+  margin: 0;
+  margin-inline-end: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+}
 .work-frame {
   position: relative;
-  aspect-ratio: var(--case-ratio, 4 / 3);
+  height: var(--band-h);
+  width: calc(var(--band-h) * var(--ar, 1.3333));
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid var(--line-strong);
   background:
     linear-gradient(135deg, rgba(217, 185, 106, .42) 0%, rgba(230, 244, 240, .9) 45%, rgba(255, 255, 255, .9) 100%);
-  display: grid;
-  place-items: center;
 }
 .work-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .work-frame img:not([data-loaded]) { opacity: 0; }  /* not display:none: a lazy image that is display:none never loads */
 .frame-placeholder {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
   font-size: .72rem;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -595,9 +613,9 @@ html[dir="rtl"] .signature { margin-inline: 0; }
   padding: 8px 16px;
   background: rgba(255, 255, 255, .55);
 }
-.work-card figcaption { padding-top: 14px; display: grid; gap: 3px; }
+.work-card figcaption { padding-top: 14px; text-align: center; white-space: nowrap; }
 .work-card figcaption strong { font-weight: 650; font-size: .97rem; }
-.work-card figcaption span { font-size: .86rem; color: var(--slate); }
+.work-card figcaption span { display: block; font-size: .86rem; color: var(--slate); }
 .work-note {
   margin-top: 26px;
   font-size: .88rem;
@@ -1285,13 +1303,14 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </p>
       </div>
 
-      <div class="grid work-grid" role="region" aria-label="Case photographs" tabindex="0">
+      <div class="work-band" role="region" aria-label="Case photographs">
+        <div class="band-track">
         <!-- One <figure> per case, in the order they appear. To add a case: put the photo in
-             the repo root, copy a figure, change src, alt, --case-ratio (the
-             photo's own width / height, so nothing gets cropped) and the caption.
-             English lives here; the Arabic line goes in i18n.js. -->
+             the repo root, copy a figure, change src, alt, width/height (the photo's own
+             size) and --ar (its width divided by its height, so nothing gets cropped) and
+             the caption. English lives here; the Arabic line goes in i18n.js. -->
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 16 / 9">
+          <div class="work-frame" style="--ar: 1.7778">
             <img src="case-implant.jpg" alt="Implant case at Tooth Bond Clinic, before and after" width="1400" height="787" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1301,7 +1320,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 4 / 5">
+          <div class="work-frame" style="--ar: 0.8000">
             <img src="case-veneers.jpg" alt="Veneers case at Tooth Bond Clinic, before above and after below" width="900" height="1125" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1311,7 +1330,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 1 / 1">
+          <div class="work-frame" style="--ar: 1.0000">
             <img src="case-veneers-stages.jpg" alt="Veneers case at Tooth Bond Clinic in three stages: preparation, try-in and the finished result" width="1000" height="1000" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1321,7 +1340,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 3 / 4">
+          <div class="work-frame" style="--ar: 0.7500">
             <img src="case-emax.jpg" alt="e-max partial crowns at Tooth Bond Clinic, before above and after below" width="900" height="1200" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1331,7 +1350,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 3 / 4">
+          <div class="work-frame" style="--ar: 0.7500">
             <img src="case-fiber.jpg" alt="Fibre-reinforced composite filling at Tooth Bond Clinic, before above and after below" width="900" height="1200" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1341,7 +1360,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 1100 / 817">
+          <div class="work-frame" style="--ar: 1.3464">
             <img src="case-fiber-2.jpg" alt="Fiber-reinforced composite case at Tooth Bond Clinic, before above and after below" width="1100" height="817" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1351,7 +1370,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 3 / 4">
+          <div class="work-frame" style="--ar: 0.7500">
             <img src="case-rehab.jpg" alt="Complete rehabilitation at Tooth Bond Clinic, before above and after below" width="900" height="1200" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1361,7 +1380,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 1 / 1">
+          <div class="work-frame" style="--ar: 1.0000">
             <img src="case-diastema.jpg" alt="Diastema closure in one visit with composite at Tooth Bond Clinic, before and after" width="1000" height="1000" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1371,7 +1390,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 1 / 1">
+          <div class="work-frame" style="--ar: 1.0000">
             <img src="case-whitening.jpg" alt="Whitening at Tooth Bond Clinic, before above and after below" width="1000" height="1000" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1381,7 +1400,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" style="--case-ratio: 1 / 1">
+          <div class="work-frame" style="--ar: 1.0000">
             <img src="case-composite.jpg" alt="Composite in one visit at Tooth Bond Clinic, before and after side by side" width="1000" height="1000" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
@@ -1389,6 +1408,17 @@ html[dir="rtl"] .nav-toggle { order: -1; }
             <strong>Composite in one visit</strong>
           </figcaption>
         </figure>
+
+        <figure class="work-card">
+          <div class="work-frame" style="--ar: 1.0000">
+            <img src="case-composite-anterior.jpg" alt="Anterior composite in one visit at Tooth Bond Clinic, before above and after below" width="1000" height="1000" loading="lazy" decoding="async" data-photo>
+            <span class="frame-placeholder" aria-hidden="true">Before / after</span>
+          </div>
+          <figcaption>
+            <strong data-i18n-ar="حشو تجميلي أمامي في جلسة واحدة">Composite in one visit</strong>
+          </figcaption>
+        </figure>
+        </div>
       </div>
 
       <p class="work-note">
@@ -1672,6 +1702,34 @@ html[dir="rtl"] .nav-toggle { order: -1; }
 
   /* ---------- photo slots ----------
      Any [data-photo] that fails to load keeps the designed placeholder underneath. */
+  /* ---------- case band ----------
+     The track holds every case twice and slides by exactly half its own width,
+     so the loop has no seam. The duration is measured from the track, so the
+     band drifts at the same speed whatever the language or the number of cases. */
+  function initBand() {
+    var band = document.querySelector('.work-band');
+    if (!band || band.getAttribute('data-ready')) { return; }
+    var track = band.querySelector('.band-track');
+    if (!track) { return; }
+    Array.prototype.slice.call(track.children).forEach(function (fig) {
+      var copy = fig.cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      Array.prototype.forEach.call(copy.querySelectorAll('img'), function (img) {
+        img.setAttribute('alt', '');
+      });
+      track.appendChild(copy);
+    });
+    var setSpeed = function () {
+      var half = track.scrollWidth / 2;
+      if (!half) { return; }
+      track.style.setProperty('--band-dur', (half / 42).toFixed(1) + 's');
+    };
+    setSpeed();
+    band.setAttribute('data-ready', '1');
+    window.addEventListener('load', setSpeed);
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(setSpeed); }
+  }
+
   function initPhotoSlots() {
     var photos = document.querySelectorAll('[data-photo]');
     Array.prototype.forEach.call(photos, function (img) {
@@ -1818,7 +1876,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   function initReveal() {
     var targets = document.querySelectorAll('.section-head, .card, .step, .work-card, .why-card, .fact');
     var all = Array.prototype.filter.call(targets, function (el) {
-      return !el.closest('#bookingConfirm');
+      return !el.closest('#bookingConfirm') && !el.closest('.work-band');
     });
     var show = function (el) { el.classList.add('is-in'); };
 
@@ -2112,6 +2170,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     window.TB_I18N.applyDom(document.body);
     initLanguage();
     initLogoSlot();
+    initBand();
     initPhotoSlots();
     initSticky();
     initNav();
