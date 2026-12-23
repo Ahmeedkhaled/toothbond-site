@@ -2384,7 +2384,9 @@
         /* A patient has no row of its own, so the history keeps the name and number in the
            detail rather than an id that does not exist. */
         await audit('delete', 'patient', null, (p.name || '') + ' · ' + (p.phone || '') + ' · ' +
-          (p.visits || []).length + ' visits, ' + (p.payments || []).length + ' payments, ' + money(paid));
+          T('{n} visits, {m} payments, {total} in all', {
+            n: (p.visits || []).length, m: (p.payments || []).length, total: money(paid)
+          }));
       }
     });
   }
@@ -3467,6 +3469,16 @@
   };
 
   /* What each kind of record is called in the history, so a deletion reads plainly. */
+  /* A deletion says what was deleted, not just "a request". */
+  var ENTITY_DELETE = {
+    booking: 'Deleted a request', payment: 'Deleted a payment', case: 'Deleted a case',
+    patient: 'Deleted a patient file', inventory: 'Deleted an inventory item'
+  };
+  function auditLabel(r) {
+    if (r.action === 'delete' && ENTITY_DELETE[r.entity]) { return T(ENTITY_DELETE[r.entity]); }
+    return T(ACTIONS[r.action] || r.action) + (ENTITY_WORD[r.entity] ? ' · ' + T(ENTITY_WORD[r.entity]) : '');
+  }
+
   var ENTITY_WORD = {
     booking: 'Request', payment: 'Payment', case: 'Case', patient: 'Patient file',
     inventory: 'Inventory item', staff: 'Team', plan: 'Treatment plan'
@@ -3483,9 +3495,8 @@
         var d = new Date(r.created_at);
         var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
           d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false });
-        var what = T(ACTIONS[r.action] || r.action) + (ENTITY_WORD[r.entity] ? ' · ' + T(ENTITY_WORD[r.entity]) : '');
         return '<div class="today-row"><div><div class="who-name">' + esc(r.actor_name || '') + '</div>' +
-          '<div class="muted">' + esc(what) + (r.detail ? ' · ' + esc(r.detail) : '') + '</div></div>' +
+          '<div class="muted">' + esc(auditLabel(r)) + (r.detail ? ' · ' + esc(r.detail) : '') + '</div></div>' +
           '<span class="muted num" style="font-size:.78rem">' + esc(when) + '</span></div>';
       }).join('') : '<div class="empty">' + esc(T('No activity yet.')) + '</div>') + '</div>';
     window.TB_I18N.applyDom(main);
@@ -3497,8 +3508,7 @@
       var d = new Date(r.created_at);
       var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
         d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false });
-      var what = T(ACTIONS[r.action] || r.action) + (ENTITY_WORD[r.entity] ? ' · ' + T(ENTITY_WORD[r.entity]) : '');
-      return '<div class="audit-row"><div><strong>' + esc(r.actor_name || '') + '</strong> · ' + esc(what) + '</div>' +
+      return '<div class="audit-row"><div><strong>' + esc(r.actor_name || '') + '</strong> · ' + esc(auditLabel(r)) + '</div>' +
         '<div class="muted" style="font-size:.82rem">' + esc(r.detail || '') + '</div>' +
         '<div class="muted" style="font-size:.76rem"><span class="num">' + esc(when) + '</span></div></div>';
     }).join('') : '<div class="empty">' + esc(T('No activity yet.')) + '</div>';
