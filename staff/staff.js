@@ -2023,7 +2023,9 @@
   }
 
   async function recordSheet(id, booking) {
-    var rec = id ? (S.records.filter(function (r) { return r.id === id; })[0] || null) : null;
+    /* S.records is only filled by the Clinic day and Archive screens, so opening a case from
+       a patient file used to throw and show nothing at all. */
+    var rec = id ? ((S.records || []).filter(function (r) { return r.id === id; })[0] || null) : null;
     if (id && !rec) {
       var found = (await api('tb_records?id=eq.' + id + '&select=*')) || [];
       rec = found[0] || null;
