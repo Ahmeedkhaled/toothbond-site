@@ -145,7 +145,7 @@
     "Open in Maps": "افتح في الخرائط",
     "Opening hours": "ساعات العمل",
     "By appointment": "بالمواعيد",
-    "Open daily, 11 am to midnight": "يوميًا من 11 صباحًا حتى منتصف الليل",
+    "Open daily, 11 am to midnight": "يوميًا من 11 صباحًا حتى منتصف\u00a0الليل",
     "Message us and we will give you the earliest time.": "راسلنا وسنحدد لك أقرب موعد.",
     "Message us for the earliest time this week.": "راسلنا لمعرفة أقرب موعد هذا الأسبوع.",
     "Appointments are scheduled, so walk-ins may wait.": "المواعيد بالحجز، لذا قد ينتظر من يحضر دون موعد.",
