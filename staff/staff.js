@@ -721,6 +721,8 @@
     var tomorrowISO = tomorrow.getFullYear() + '-' + String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + String(tomorrow.getDate()).padStart(2, '0');
     var rows = (await api('tb_bookings?select=*&status=in.(new,confirmed)&order=preferred_date.asc&limit=200')) || [];
     S.bookings = rows;
+    var fus = await loadFollowups(false);
+    var due = fus.filter(function (f) { return f.due_on <= today; });
     var sortDay = function (a, b) {
       var ta = TIME_ORDER[a.preferred_time] != null ? TIME_ORDER[a.preferred_time] : 3;
       var tb = TIME_ORDER[b.preferred_time] != null ? TIME_ORDER[b.preferred_time] : 3;
@@ -739,7 +741,12 @@
       '<div class="stat-grid" style="margin-bottom:14px">' +
       stat(T('Today'), todays.length) + stat(T('Tomorrow'), tomorrows.length) +
       stat(T('Not confirmed'), rows.filter(function (b) { return b.status === 'new'; }).length) +
-      stat(T('Later'), later.length) + '</div>' +
+      stat(T('Follow-ups due'), due.length) + '</div>' +
+      '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">' +
+      '<span>' + esc(T('Follow-ups')) + '</span>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="addFollowBtn">' + esc(T('Add a follow-up')) + '</button></div>' +
+      (fus.length ? '<div class="card">' + fus.map(function (f) { return followupRow(f, true); }).join('') + '</div>'
+        : '<div class="card"><div class="empty">' + esc(T('Nothing to follow up right now.')) + '</div></div>') +
       '<div class="section-title">' + esc(T('Today')) + ' · ' + esc(dayLabel(today)) + '</div>' +
       (todays.length ? '<div class="card">' + todays.map(function (b) { return agendaLine(b, true); }).join('') + '</div>'
         : '<div class="card"><div class="empty">' + esc(T('Nobody booked for today yet.')) + '</div></div>') +
@@ -752,6 +759,8 @@
         later.map(function (b) { return agendaLine(b, true); }).join('') + '</div>' : '');
 
     $('agendaAdd').addEventListener('click', function () { newBookingSheet(); });
+    $('addFollowBtn').addEventListener('click', function () { followupSheet({}); });
+    wireFollowups(main);
     Array.prototype.forEach.call(main.querySelectorAll('[data-opencase]'), function (btn) {
       btn.addEventListener('click', function () {
         var b = rows.filter(function (x) { return x.id === btn.getAttribute('data-opencase'); })[0];
@@ -831,7 +840,7 @@
     S.patients = list;
     if (S.patient) {
       var p = list.filter(function (x) { return x.key === S.patient; })[0];
-      if (p) { renderPatient(main, p); return; }
+      if (p) { await renderPatient(main, p); return; }
       S.patient = null;
     }
     var q = String(S.patQuery || '').trim().toLowerCase();
@@ -867,7 +876,13 @@
     });
   }
 
-  function renderPatient(main, p) {
+  async function renderPatient(main, p) {
+    var allFollows = await loadFollowups(false);
+    var key = phoneKey(p.phone);
+    p.follows = allFollows.filter(function (f) {
+      if (key) { return phoneKey(f.phone) === key; }
+      return String(f.patient_name).trim().toLowerCase() === String(p.name).trim().toLowerCase();
+    });
     var wa = p.phone ? waLink(p.phone, 'Hello ' + p.name + ', this is Tooth Bond clinic.') : null;
     var visits = p.visits.length ? p.visits.map(function (r) {
       return '<button class="day-line" type="button" data-openvisit="' + esc(r.id) + '">' +
@@ -911,7 +926,13 @@
       (isDoctor() || isAssistant() ? '<button class="btn btn-ghost btn-block" type="button" id="patPay" style="margin-top:10px">' +
         esc(T('Record a payment')) + '</button>' : '') + '</div>' +
       '<div class="section-title">' + esc(T('Requests')) + '</div>' +
-      '<div class="card">' + books + '</div>';
+      '<div class="card">' + books + '</div>' +
+      '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">' +
+      '<span>' + esc(T('Follow-ups')) + '</span>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="patFollow">' + esc(T('Add a follow-up')) + '</button></div>' +
+      '<div class="card">' + (p.follows && p.follows.length
+        ? p.follows.map(function (f) { return followupRow(f, true); }).join('')
+        : '<div class="muted" style="padding:8px 0">' + esc(T('Nothing to follow up for this patient.')) + '</div>') + '</div>';
 
     main.querySelector('#patBack').addEventListener('click', function () {
       S.patient = null;
@@ -920,12 +941,113 @@
     main.querySelector('#patAddVisit').addEventListener('click', function () {
       recordSheet(null, { patient_name: p.name, phone: p.phone });
     });
+    main.querySelector('#patFollow').addEventListener('click', function () {
+      followupSheet({ name: p.name, phone: p.phone });
+    });
+    wireFollowups(main);
     var payBtn = main.querySelector('#patPay');
     if (payBtn) {
       payBtn.addEventListener('click', function () { paymentSheet(todayISO(), p); });
     }
     Array.prototype.forEach.call(main.querySelectorAll('[data-openvisit]'), function (b) {
       b.addEventListener('click', function () { recordSheet(b.getAttribute('data-openvisit'), null); });
+    });
+  }
+
+  /* ---------------- follow-ups ---------------- */
+  async function loadFollowups(all) {
+    var q = all ? '' : '&done=eq.false';
+    return (await api('tb_followups?select=*' + q + '&order=due_on.asc&limit=300')) || [];
+  }
+
+  function followupRow(f, withActions) {
+    var overdue = f.due_on < todayISO();
+    var when = f.due_on === todayISO() ? T('Today') : dayLabel(f.due_on);
+    var wa = f.phone ? waLink(f.phone, 'Hello ' + f.patient_name + ', this is Tooth Bond clinic.') : null;
+    return '<div class="agenda-row">' +
+      '<div class="agenda-time' + (overdue ? ' is-late' : '') + '">' + esc(when) + '</div>' +
+      '<div class="agenda-who"><div class="who-name">' + esc(f.patient_name) + '</div>' +
+      '<div class="muted">' + esc(f.note || '') + '</div></div>' +
+      (withActions ? '<div class="agenda-actions">' +
+        (wa ? '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' : '') +
+        '<button class="btn btn-ghost btn-sm" type="button" data-fudone="' + esc(f.id) + '">' + esc(T('Done')) + '</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-fupostpone="' + esc(f.id) + '">' + esc(T('Next week')) + '</button>' +
+        '</div>' : '') + '</div>';
+  }
+
+  function followupSheet(patient) {
+    patient = patient || {};
+    var today = todayISO();
+    var form = sheet(
+      '<h3>' + esc(T('Add a follow-up')) + '</h3>' +
+      '<p class="lede">' + esc(T('Something to remember about this patient, and the day to do it.')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Patient name')) + '</span>' +
+      '<input name="patient_name" type="text" maxlength="120" value="' + esc(patient.name || '') + '" required></label>' +
+      '<label class="field"><span>' + esc(T('Phone')) + '</span>' +
+      '<input name="phone" type="tel" maxlength="40" value="' + esc(patient.phone || '') + '"></label>' +
+      '<label class="field"><span>' + esc(T('When')) + '</span><select name="due_on">' + dayOptions(today, 0, 90) + '</select></label>' +
+      '<label class="field"><span>' + esc(T('What to remember')) + '</span>' +
+      '<textarea name="note" rows="2" maxlength="500" placeholder="' + esc(T('Call about the crown, check the pain is gone')) + '"></textarea></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var name = form.elements.patient_name.value.trim();
+      if (!name) { form.querySelector('#sheetErr').textContent = T('Write the patient name.'); return; }
+      btn.disabled = true;
+      try {
+        await api('tb_followups', {
+          method: 'POST', prefer: 'return=minimal',
+          body: {
+            patient_name: name,
+            phone: form.elements.phone.value.trim() || null,
+            due_on: form.elements.due_on.value || today,
+            note: form.elements.note.value.trim() || null,
+            created_by: S.me.id, actor_name: S.me.full_name
+          }
+        });
+        closeSheet();
+        toast(T('Follow-up saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  function wireFollowups(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fudone]'), function (b) {
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try {
+          await api('tb_followups?id=eq.' + b.getAttribute('data-fudone'), {
+            method: 'PATCH', prefer: 'return=minimal',
+            body: { done: true, done_at: new Date().toISOString(), done_by: S.me.full_name }
+          });
+          toast(T('Done.'));
+          await render();
+        } catch (err) { b.disabled = false; toast(err.message); }
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fupostpone]'), function (b) {
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try {
+          var d = new Date(Date.now() + 7 * 86400000);
+          var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          await api('tb_followups?id=eq.' + b.getAttribute('data-fupostpone'), {
+            method: 'PATCH', prefer: 'return=minimal', body: { due_on: iso }
+          });
+          toast(T('Moved a week.'));
+          await render();
+        } catch (err) { b.disabled = false; toast(err.message); }
+      });
     });
   }
 

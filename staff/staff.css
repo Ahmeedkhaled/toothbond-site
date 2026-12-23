@@ -317,3 +317,4 @@ html[dir="rtl"] .agenda-row, html[dir="rtl"] .agenda-who{text-align:right}
 .pat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pat-actions .btn{flex:1 1 auto}
 html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}
+.agenda-time.is-late{color:var(--bad)}
