@@ -122,6 +122,7 @@
     "Cases from the clinic.": "حالات من العيادة.",
     "The clinic photographs each case before and after treatment. New ones are added here as they finish.": "تصوّر العيادة كل حالة قبل العلاج وبعده. تُضاف حالات جديدة هنا حالما تنتهي.",
     "Implant": "زراعة",
+    "Case photographs": "صور الحالات",
     "e-max partial crowns": "تركيبات سيراميك e-max الجزئية",
     "Fiber-reinforced composite": "حشو ليزر مدعم بفايبر",
     "Complete rehabilitation": "حالة إعادة تأهيل كامل",
