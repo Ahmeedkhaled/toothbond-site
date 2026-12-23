@@ -85,6 +85,8 @@
     "Your bookings today": "حجوزاتك النهارده",
     "Nothing booked for today yet.": "مفيش حجوزات النهارده لسه.",
     "Coming up": "جاي بعد كده",
+    "Delete this item?": "تحذف الصنف ده؟",
+    "{name} and every change recorded against it go together. No other item changes.": "{name} وكل حركة متسجلة عليه بيتمسحوا مع بعض. مفيش أي صنف تاني بيتغير.",
     "First visits and treatment for children, at their pace. We explain before anything is done, and keep the visit short enough that they come back without fear.": "الزيارات الأولى وعلاج الأطفال، على وتيرتهم. نشرح كل خطوة قبل أن نبدأ، ونُبقي الزيارة قصيرة بما يكفي ليعودوا بلا خوف.",
     "A parent in the room": "أحد الوالدين مع الطفل في الغرفة",
     "Sealants and fluoride to prevent decay": "حشوات وقائية وفلوريد لمنع التسوس",

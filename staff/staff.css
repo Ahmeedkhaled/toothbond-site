@@ -61,11 +61,12 @@ button{font-family:inherit}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));
   background:rgba(13,27,48,.97);color:#fff;backdrop-filter:blur(8px)}
-.topbar-brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.06em;font-size:.9rem}
+.topbar-brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.06em;font-size:.9rem;
+  min-width:0;overflow:hidden;flex:0 1 auto}
 .topbar-brand img{border-radius:9px;background:#fff2;padding:3px}
-.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .who{background:#ffffff1a;color:#fff;border:1px solid #ffffff2e;border-radius:999px;padding:7px 12px;
-  font-size:.8rem;font-weight:600;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  font-size:.8rem;font-weight:600;cursor:pointer;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-btn{background:#ffffff1a;border:1px solid #ffffff2e;color:#fff;border-radius:10px;width:38px;height:38px;
   display:grid;place-items:center;cursor:pointer}
 .main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:18px 16px 176px}
@@ -338,3 +339,16 @@ html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}
 
 /* Who booked it, on the inbox card: quiet, under the notes. */
 .booking-by { font-size: .84rem; color: var(--teal); font-weight: 650; margin: 2px 0 8px; }
+
+/* ---------- a laptop: the same app, held at phone width and centred ---------- */
+@media (min-width:760px){
+  body { background: #e8e5dd; }
+  .app { max-width: 560px; margin: 0 auto; background: var(--ivory);
+    box-shadow: 0 0 0 1px rgba(13,27,48,.06), 0 24px 70px rgba(13,27,48,.13); }
+  .topbar { padding-left: 16px; padding-right: 16px; }
+  .main { max-width: 100%; }
+  /* The tab bar belongs to the same column, not to the window. */
+  .tabbar { left: 50%; right: auto; transform: translateX(-50%); width: 560px;
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .sheet { max-width: 460px; }
+}

@@ -2617,7 +2617,8 @@
         (canEdit ? '<div class="inv-actions">' +
           '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="1">+ ' + esc(T('Add')) + '</button>' +
-          (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' : '') +
+          (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' +
+            '<button class="btn btn-danger btn-sm" type="button" data-delitem="' + esc(it.id) + '">' + esc(T('Delete')) + '</button>' : '') +
           '</div>' : '') + '</article>';
     }).join('') : '<div class="card"><div class="empty"><strong>' + esc(T('Nothing in the inventory yet')) + '</strong>' +
       esc(T('Add the materials you keep at the clinic, then add or take out as you use them.')) + '</div></div>';
@@ -2644,6 +2645,42 @@
         invHistorySheet(it);
       });
     });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-delitem]'), function (b) {
+      b.addEventListener('click', function () {
+        var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-delitem'); })[0];
+        if (it) { deleteItemSheet(it); }
+      });
+    });
+  }
+
+  /* Deleting an item takes that item and its own movements, nothing else.
+     The movements go with it by the database's own cascade on item_id, so no
+     other item's quantity is ever touched. */
+  function deleteItemSheet(it) {
+    var form = sheet(
+      '<h3>' + esc(T('Delete this item?')) + '</h3>' +
+      '<p class="lede">' + esc(T('{name} and every change recorded against it go together. No other item changes.', { name: it.name })) + '</p>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-danger btn-block" type="submit">' + esc(T('Delete')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await api('tb_inventory?id=eq.' + it.id, { method: 'DELETE', prefer: 'return=minimal' });
+        await audit('delete', 'inventory', it.id, it.name);
+        await render();
+        closeSheet();
+        toast(T('Deleted.'));
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
   }
 
   function addItemSheet() {
