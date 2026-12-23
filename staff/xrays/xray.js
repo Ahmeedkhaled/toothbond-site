@@ -150,7 +150,7 @@
   async function call(action, body) {
     var tok = await token();
     if (!tok) { throw new Error(T('Sign in first')); }
-    var res = await fetch(CFG.fn, {
+    var res = await fetch(CFG.url + CFG.fn, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + tok },
       body: JSON.stringify(Object.assign({ action: action }, body || {}))
@@ -235,7 +235,7 @@
     var fp = await sha256hex(buf);
     var tok = await token();
     if (!tok) { throw new Error(T('Sign in first')); }
-    var res = await fetch(CFG.fn + '?action=file', {
+    var res = await fetch(CFG.url + CFG.fn + '?action=file', {
       method: 'POST',
       headers: {
         apikey: CFG.key,
