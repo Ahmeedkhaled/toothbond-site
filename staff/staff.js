@@ -988,7 +988,11 @@
     var pays = p.payments.length ? p.payments.map(function (y) {
       return '<div class="day-item"><span>' + esc(dayLabel(y.paid_on)) + '</span>' +
         '<span class="muted">' + esc(y.note || '') + '</span>' +
-        '<span class="money">' + esc(money(y.amount)) + '</span></div>';
+        '<span class="money">' + esc(money(y.amount)) + '</span>' +
+        (isDoctor() ? '<button class="icon-x" type="button" data-delpay="' + esc(y.id) + '"' +
+          ' data-amount="' + esc(y.amount) + '" data-name="' + esc(y.patient_name || '') + '"' +
+          ' data-day="' + esc(y.paid_on) + '" data-note="' + esc(y.note || '') + '" aria-label="' + esc(T('Delete')) + '">&times;</button>' : '') +
+        '</div>';
     }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No payments recorded for this patient yet.')) + '</div>';
 
     var books = p.bookings.length ? p.bookings.map(function (b) {
@@ -1013,6 +1017,7 @@
       (wa ? '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' : '') +
       '<button class="btn btn-primary btn-sm" type="button" id="patAddVisit">' + esc(T('Add a case')) + '</button>' +
       '<button class="btn btn-gold btn-sm" type="button" id="patReview">' + esc(T('Ask for a review')) + '</button>' +
+      (isDoctor() ? '<button class="btn btn-danger btn-sm" type="button" id="patDelete">' + esc(T('Delete patient')) + '</button>' : '') +
       '</div></div>' +
       '<div class="section-title">' + esc(T('Visits')) + '</div>' +
       '<div class="card">' + visits + '</div>' +
@@ -1039,6 +1044,17 @@
     });
     main.querySelector('#patFollow').addEventListener('click', function () {
       followupSheet({ name: p.name, phone: p.phone });
+    });
+    var patDel = main.querySelector('#patDelete');
+    if (patDel) { patDel.addEventListener('click', function () { deletePatientSheet(p, planGot); }); }
+    Array.prototype.forEach.call(main.querySelectorAll('[data-delpay]'), function (b) {
+      b.addEventListener('click', function () {
+        deletePaymentSheet({
+          id: b.getAttribute('data-delpay'), amount: b.getAttribute('data-amount'),
+          patient_name: b.getAttribute('data-name'), paid_on: b.getAttribute('data-day'),
+          note: b.getAttribute('data-note')
+        });
+      });
     });
     var planAdd = main.querySelector('#patPlanAdd');
     if (planAdd) {
@@ -2041,11 +2057,17 @@
         '<label class="btn btn-ghost btn-block" style="margin:10px 0">' + esc(T('Add a photo')) +
         '<input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none"></label>' : '') +
       '<p class="error" id="sheetErr"></p>' +
-      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Close')) + '</button>' +
+      '<div style="display:flex;gap:8px">' +
+      (rec && isDoctor() ? '<button class="btn btn-danger btn-block" type="button" id="caseDel">' + esc(T('Delete')) + '</button>' : '') +
+      '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Close')) + '</button>' +
       '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
     );
 
     form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    var caseDel = form.querySelector('#caseDel');
+    if (caseDel) {
+      caseDel.addEventListener('click', function () { deleteCaseSheet(rec, photos); });
+    }
 
     var fileInput = form.querySelector('#photoInput');
     if (fileInput) {
@@ -2222,6 +2244,146 @@
         toast('Saved.');
         await render();
       } catch (err) { toast(err.message); }
+    });
+  }
+
+  /* One confirmation screen for anything that removes a record for good: it names the record,
+     says what goes with it, and only the last button - which carries the name - deletes.
+     Same shape as locking a login. */
+  function confirmDeleteSheet(o) {
+    var form = sheet(
+      '<h3>' + esc(o.title) + '</h3>' +
+      '<p class="lede">' + esc(o.lead) + '</p>' +
+      (o.rows && o.rows.length ? '<div class="card" style="margin:0 0 12px">' + o.rows.map(function (r) {
+        return '<div class="today-row"><div><div class="who-name">' + esc(r.k) + '</div>' +
+          (r.s ? '<div class="muted">' + esc(r.s) + '</div>' : '') + '</div>' +
+          (r.v ? '<b>' + esc(r.v) + '</b>' : '') + '</div>';
+      }).join('') + '</div>' : '') +
+      (o.note ? '<div class="warn-band" style="margin-bottom:12px">' + esc(o.note) + '</div>' : '') +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-danger btn-block" type="submit">' + esc(o.danger) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await o.onConfirm();
+        closeSheet();
+        toast(T('Deleted.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        var box = form.querySelector('#sheetErr');
+        if (box) { box.textContent = err.message; }
+      }
+    });
+  }
+
+  function deletePaymentSheet(row) {
+    var when = dayLabel(row.paid_on);
+    confirmDeleteSheet({
+      title: T('Delete this payment?'),
+      lead: T('{amount} recorded for {name} on {day}.', { amount: money(row.amount), name: row.patient_name || '', day: when }),
+      rows: [{ k: row.patient_name || '', s: when + (row.note ? ' · ' + row.note : ''), v: money(row.amount) }],
+      note: T('It comes off that day and off the month total. This cannot be undone.'),
+      danger: T('Delete the payment'),
+      onConfirm: async function () {
+        await api('tb_payments?id=eq.' + row.id, { method: 'DELETE', prefer: 'return=minimal' });
+        await audit('delete', 'payment', row.id, (row.patient_name || '') + ' · ' + money(row.amount) + ' · ' + when);
+      }
+    });
+  }
+
+  function deleteCaseSheet(rec, photos) {
+    confirmDeleteSheet({
+      title: T('Delete this case?'),
+      lead: T('{name}, {day}.', { name: rec.patient_name || '', day: dayLabel(rec.visit_date) }),
+      rows: [{ k: rec.case_title || T('Case'), s: rec.patient_name || '', v: dayLabel(rec.visit_date) },
+        { k: T('Photos'), s: T('Taken off the file with it'), v: String((photos || []).length) }],
+      note: T('The case and its photos go for good. The patient stays in the list if they have other visits, payments or requests.'),
+      danger: T('Delete the case'),
+      onConfirm: async function () {
+        for (var i = 0; i < (photos || []).length; i++) {
+          var ph = photos[i];
+          try {
+            await fetch(CFG.url + '/storage/v1/object/clinic-records/' + ph.storage_path, {
+              method: 'DELETE', headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await token()) }
+            });
+          } catch (e) {}
+          await api('tb_record_photos?id=eq.' + ph.id, { method: 'DELETE', prefer: 'return:minimal' });
+        }
+        await api('tb_records?id=eq.' + rec.id, { method: 'DELETE', prefer: 'return=minimal' });
+        await audit('delete', 'case', rec.id, (rec.patient_name || '') + ' · ' + (rec.case_title || '') + ' · ' + dayLabel(rec.visit_date));
+      }
+    });
+  }
+
+  /* A patient is not a row: they are every request, visit, payment and note that carry their
+     number. So the screen lists exactly what will go before anything does. */
+  function deletePatientSheet(p, planGot) {
+    var paid = (p.payments || []).reduce(function (a, y) { return a + Number(y.amount || 0); }, 0);
+    var lines = (planGot && planGot.lines) || [];
+    var rows = [
+      { k: T('Requests'), v: String((p.bookings || []).length) },
+      { k: T('Visits'), v: String((p.visits || []).length) },
+      { k: T('Payments'), s: T('{n} in total', { n: money(paid) }), v: String((p.payments || []).length) },
+      { k: T('Treatment plan'), v: String(lines.length) },
+      { k: T('Follow-ups'), v: String((p.follows || []).length) }
+    ];
+    confirmDeleteSheet({
+      title: T('Delete this patient?'),
+      lead: T('{name}, {phone}. Everything below goes with them.', { name: p.name || '', phone: p.phone || '' }),
+      rows: rows,
+      note: T('This removes the whole file: requests, visits and their photos, payments, the treatment plan and follow-ups. It cannot be undone.'),
+      danger: T('Delete the patient'),
+      onConfirm: async function () {
+        var key = p.key;
+        var phones = {};
+        (p.bookings || []).forEach(function (b) { if (b.phone) { phones[b.phone] = 1; } });
+        (p.visits || []).forEach(function (r) { if (r.phone) { phones[r.phone] = 1; } });
+        (p.payments || []).forEach(function (y) { if (y.phone) { phones[y.phone] = 1; } });
+        if (p.phone) { phones[p.phone] = 1; }
+        var digits = Object.keys(phones).map(function (x) { return String(x).replace(/[^\d]/g, ''); }).filter(Boolean);
+        var seen = {};
+        digits.forEach(function (d) { seen[d.slice(-10)] = 1; });
+        function mine(row) { return seen[phoneKey(row.phone)]; }
+
+        var photos = [];
+        for (var i = 0; i < (p.visits || []).length; i++) {
+          var got = (await api('tb_record_photos?select=*&record_id=eq.' + p.visits[i].id)) || [];
+          photos = photos.concat(got);
+        }
+        for (var j = 0; j < photos.length; j++) {
+          try {
+            await fetch(CFG.url + '/storage/v1/object/clinic-records/' + photos[j].storage_path, {
+              method: 'DELETE', headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await token()) }
+            });
+          } catch (e) {}
+        }
+        await api('tb_record_photos?record_id=in.(' + ((p.visits || []).map(function (r) { return r.id; }).join(',') || '00000000-0000-0000-0000-000000000000') + ')', { method: 'DELETE', prefer: 'return=minimal' });
+        for (var k = 0; k < (p.visits || []).length; k++) {
+          await api('tb_records?id=eq.' + p.visits[k].id, { method: 'DELETE', prefer: 'return=minimal' });
+        }
+        for (var m = 0; m < (p.payments || []).length; m++) {
+          await api('tb_payments?id=eq.' + p.payments[m].id, { method: 'DELETE', prefer: 'return=minimal' });
+        }
+        for (var n = 0; n < (p.bookings || []).length; n++) {
+          await api('tb_bookings?id=eq.' + p.bookings[n].id, { method: 'DELETE', prefer: 'return=minimal' });
+        }
+        for (var f = 0; f < (p.follows || []).length; f++) {
+          await api('tb_followups?id=eq.' + p.follows[f].id, { method: 'DELETE', prefer: 'return=minimal' });
+        }
+        if (planGot && planGot.plan) {
+          await api('tb_plan_lines?plan_id=eq.' + planGot.plan.id, { method: 'DELETE', prefer: 'return=minimal' });
+          await api('tb_plans?id=eq.' + planGot.plan.id, { method: 'DELETE', prefer: 'return=minimal' });
+        }
+        await audit('delete', 'patient', key, (p.name || '') + ' · ' + (p.phone || '') + ' · ' +
+          (p.visits || []).length + ' visits, ' + (p.payments || []).length + ' payments, ' + money(paid));
+      }
     });
   }
 
@@ -2609,7 +2771,9 @@
         '<div class="muted">' + (r.note ? esc(r.note) + ' · ' : '') + '<span class="num">' + esc(when) + '</span>' +
         (r.actor_name ? ' · ' + esc(r.actor_name) : '') + '</div></div>' +
         '<div style="display:flex;align-items:center;gap:8px"><b class="money">' + esc(money(r.amount)) + '</b>' +
-        (isDoctor() ? '<button class="icon-x" type="button" data-delpay="' + esc(r.id) + '" aria-label="' + esc(T('Delete')) + '">&times;</button>' : '') +
+        (isDoctor() ? '<button class="icon-x" type="button" data-delpay="' + esc(r.id) + '"' +
+          ' data-amount="' + esc(r.amount) + '" data-name="' + esc(r.patient_name || '') + '"' +
+          ' data-day="' + esc(r.paid_on) + '" data-note="' + esc(r.note || '') + '" aria-label="' + esc(T('Delete')) + '">&times;</button>' : '') +
         '</div></div>';
     }).join('') : '<div class="empty" style="padding:16px">' + esc(T('No payments recorded for this day yet.')) + '</div>';
 
@@ -2627,6 +2791,15 @@
     var add = root.querySelector('#addPayBtn');
     if (add) { add.addEventListener('click', function () { paymentSheet(dateISO); }); }
     Array.prototype.forEach.call(root.querySelectorAll('[data-delpay]'), function (b) {
+      b.addEventListener('click', function () {
+        deletePaymentSheet({
+          id: b.getAttribute('data-delpay'), amount: b.getAttribute('data-amount'),
+          patient_name: b.getAttribute('data-name'), paid_on: b.getAttribute('data-day'),
+          note: b.getAttribute('data-note')
+        });
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-delpay-old]'), function (b) {
       b.addEventListener('click', async function () {
         if (!confirm(T('Delete this payment?'))) { return; }
         try {
@@ -2689,8 +2862,9 @@
     if (which === 'waste') { await viewWaste(main); }
     else if (which === 'reviews') { await viewReviews(main); }
     else if (which === 'team') { await viewTeam(main); }
+    else if (which === 'log') { await viewLog(main); }
     else { which = 'inventory'; await viewInventory(main); }
-    var chips = [['inventory', T('Inventory')], ['waste', T('Waste')], ['reviews', T('Reviews')], ['team', T('Team')]];
+    var chips = [['inventory', T('Inventory')], ['waste', T('Waste')], ['reviews', T('Reviews')], ['team', T('Team')], ['log', T('History')]];
     main.insertAdjacentHTML('afterbegin',
       '<div class="chips" style="margin-bottom:6px">' + chips.map(function (c) {
         return '<button class="chip' + (which === c[0] ? ' is-on' : '') + '" type="button" data-admin="' + c[0] + '">' + esc(c[1]) + '</button>';
@@ -3290,14 +3464,39 @@
     pay_deduct: 'Deducted money from a salary'
   };
 
+  /* What each kind of record is called in the history, so a deletion reads plainly. */
+  var ENTITY_WORD = {
+    booking: 'Request', payment: 'Payment', case: 'Case', patient: 'Patient file',
+    inventory: 'Inventory item', staff: 'Team', plan: 'Treatment plan'
+  };
+
+  /* The same history as a screen, for the admin side, so it is not buried behind the
+     bookings inbox. Doctor only, like the table itself. */
+  async function viewLog(main) {
+    var rows = (await api('tb_audit?select=*&order=created_at.desc&limit=200')) || [];
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('History')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('Who did what, and when. Every deletion is kept here.')) + '</div></div></div>' +
+      '<div class="card">' + (rows.length ? rows.map(function (r) {
+        var d = new Date(r.created_at);
+        var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
+          d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false });
+        var what = T(ACTIONS[r.action] || r.action) + (ENTITY_WORD[r.entity] ? ' · ' + T(ENTITY_WORD[r.entity]) : '');
+        return '<div class="today-row"><div><div class="who-name">' + esc(r.actor_name || '') + '</div>' +
+          '<div class="muted">' + esc(what) + (r.detail ? ' · ' + esc(r.detail) : '') + '</div></div>' +
+          '<span class="muted num" style="font-size:.78rem">' + esc(when) + '</span></div>';
+      }).join('') : '<div class="empty">' + esc(T('No activity yet.')) + '</div>') + '</div>';
+    window.TB_I18N.applyDom(main);
+  }
+
   async function auditSheet() {
     var rows = (await api('tb_audit?select=*&order=created_at.desc&limit=120')) || [];
     var body = rows.length ? rows.map(function (r) {
       var d = new Date(r.created_at);
       var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' · ' +
         d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', hour12: false });
-      return '<div class="audit-row"><div><strong>' + esc(r.actor_name || '') + '</strong> · ' +
-        esc(T(ACTIONS[r.action] || r.action)) + '</div>' +
+      var what = T(ACTIONS[r.action] || r.action) + (ENTITY_WORD[r.entity] ? ' · ' + T(ENTITY_WORD[r.entity]) : '');
+      return '<div class="audit-row"><div><strong>' + esc(r.actor_name || '') + '</strong> · ' + esc(what) + '</div>' +
         '<div class="muted" style="font-size:.82rem">' + esc(r.detail || '') + '</div>' +
         '<div class="muted" style="font-size:.76rem"><span class="num">' + esc(when) + '</span></div></div>';
     }).join('') : '<div class="empty">' + esc(T('No activity yet.')) + '</div>';
