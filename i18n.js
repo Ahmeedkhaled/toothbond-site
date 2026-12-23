@@ -44,7 +44,11 @@
 
     /* ---------- services ---------- */
     "What we do": "ما نقدّمه",
-    "Six treatments, done properly, in one clinic.": "ستة علاجات، تُنفَّذ باتقان، في عيادة واحدة.",
+    "Seven treatments, done properly, in one clinic.": "سبعة علاجات، تُنفَّذ باتقان، في عيادة واحدة.",
+    "When most of the mouth needs work, it is planned as one case and staged in the right order, rather than tooth by tooth.": "حين يحتاج معظم الفم إلى علاج، تُخطَّط الحالة كحالة واحدة وتُنفَّذ بالترتيب الصحيح، لا سنًّا بسنّ.",
+    "One plan for the whole mouth": "خطة واحدة للفم بالكامل",
+    "Staged in the order that protects the teeth": "مُرحَّلة بالترتيب الذي يحمي الأسنان",
+    "Reviewed at each stage": "متابعة في كل مرحلة",
     "Most patients arrive for one thing and leave with a plan for the whole mouth. These are the treatments we carry out here, start to finish, without sending you to a second clinic for the next step.": "معظم المرضى يأتون لسبب واحد ويخرجون بخطة للفم كله. هذه هي العلاجات التي ننفّذها هنا من البداية إلى النهاية، دون تحويلك إلى عيادة أخرى للخطوة التالية.",
     "Porcelain and indirect veneers": "فينير البورسلين والفينير غير المباشر",
     "Prepared as conservatively as the result allows, with a mock-up you see and approve before any tooth is touched.": "يُحضَّر بأقل قدر ممكن من برد السن، مع نموذج تجريبي تراه وتوافق عليه قبل أن يُلمس أي سنّة.",
@@ -632,8 +636,10 @@
         var raw = n.nodeValue || '';
         var key = raw.replace(/\s+/g, ' ').trim();
         if (!key) { return; }
+        var own = p.closest ? p.closest('[data-i18n-ar]') : null;
         if (ar) {
           if (!n.__en) { n.__en = raw; }
+          if (own) { n.nodeValue = own.getAttribute('data-i18n-ar'); return; }
           if (AR[key]) {
             var lead = /^\s/.test(raw) ? ' ' : '';
             var trail = /\s$/.test(raw) ? ' ' : '';
