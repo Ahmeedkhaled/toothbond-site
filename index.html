@@ -473,6 +473,14 @@ a.fact-value:hover { color: var(--teal); }
   font-size: .98rem;
   font-weight: 600;
   color: var(--teal);
+  margin-bottom: .2em;
+}
+/* The dentist line sits under the founder line, quieter, so the section reads
+   founder of the clinic, then dentist at Tooth Bond. */
+.dentist-copy .role-quiet {
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--slate);
   margin-bottom: 1.1em;
 }
 
@@ -1245,7 +1253,8 @@ html[dir="rtl"] .nav-toggle { order: -1; }
       <div class="dentist-copy">
         <p class="eyebrow">Your dentist</p>
         <h2>Dr. Ebtehal Hassan</h2>
-        <p class="role">Dentist at Tooth Bond Dental Clinic</p>
+        <p class="role">Founder of Tooth Bond clinic</p>
+        <p class="role role-quiet">Dentist at Tooth Bond Dental Clinic</p>
         <img class="signature" src="signature-dr-ebtehal.png" alt="Dr. Ebtehal Hassan's signature" width="456" height="95" decoding="async" data-signature>
         <p class="dentist-line">She sees patients at the clinic in Al-Azarita, Alexandria.</p>
         <a class="link-arrow" href="#book">Book with Dr. Ebtehal</a>
@@ -1681,7 +1690,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   <a class="fab fab-book" href="#book">Book</a>
 </div>
 
-<script src="i18n.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
 <script>
 /* Tooth Bond Clinic - site behaviour
    No dependencies. Everything degrades to a readable page without JS. */

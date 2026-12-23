@@ -112,6 +112,7 @@
     "Portrait photo slot": "مكان الصورة الشخصية",
     "Dr. Ebtehal Hassan": "د. ابتهال حسن",
     "Dentist at Tooth Bond Dental Clinic": "طبيبة الأسنان في توث بوند",
+    "Founder of Tooth Bond clinic": "مؤسِّسة عيادة توث بوند",
     "Dr. Ebtehal Hassan's signature": "توقيع د. ابتهال حسن",
     "She sees patients at the clinic in Al-Azarita, Alexandria.": "تستقبل المرضى في العيادة في الأزاريطة، الإسكندرية.",
     "Perio, implant, biomimetic and cosmetic dentist": "أخصائية لثة وزراعة وترميم تجميلي",
