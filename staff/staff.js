@@ -267,17 +267,28 @@
     if (!tok) { throw new Error('Please sign in again.'); }
     var headers = { apikey: CFG.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' };
     if (opts.prefer) { headers.Prefer = opts.prefer; }
-    var res = await fetch(CFG.url + '/rest/v1/' + path, {
-      method: opts.method || 'GET',
-      headers: headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    });
+    var res;
+    try {
+      res = await fetch(CFG.url + '/rest/v1/' + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+    } catch (e) {
+      throw new Error(T('No connection. Try again, or call the clinic.'));
+    }
     var text = await res.text();
     var data = null;
     if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
     if (!res.ok) {
-      var m = (data && (data.message || data.hint || data.details)) || 'Something went wrong.';
-      throw new Error(m);
+      /* The database's own wording - "row-level security", "violates", "value too long" - is
+         never shown to staff. They get one short line in their language; the raw text goes to
+         the console, where it helps us and is invisible to them. */
+      var raw = (data && (data.message || data.hint || data.details)) || ('HTTP ' + res.status);
+      try { console.error('Tooth Bond API ' + (opts.method || 'GET') + ' ' + path + ' -> ' + res.status + ': ' + raw); } catch (e2) {}
+      throw new Error((opts.method && opts.method !== 'GET')
+        ? T('That did not save. Try again, or call the clinic.')
+        : T('That did not load. Try again, or call the clinic.'));
     }
     return data;
   }
