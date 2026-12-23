@@ -310,6 +310,8 @@
       $('appView').hidden = false;
       renderTabs();
       await render();
+      /* A temporary password has to be replaced before anything else happens. */
+      if (S.me.must_change_password) { accountSheet(true); }
       rtConnect();
     } catch (err) {
       signOut(true);
@@ -3406,8 +3408,6 @@
       });
     }
     $('whoBtn').addEventListener('click', function () { if (S.me) { accountSheet(false); } });
-    /* A temporary password has to be replaced before anything else happens. */
-    if (S.me && S.me.must_change_password) { accountSheet(true); }
     $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) { closeSheet(); } });
   }
 
