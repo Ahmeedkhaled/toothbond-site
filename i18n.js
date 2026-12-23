@@ -130,7 +130,7 @@
     "Finding us": "كيف تجدنا",
     "In Alexandria, and easy to reach.": "في الإسكندرية، وسهلة الوصول.",
     "Address": "العنوان",
-    "37 Omar Loutfy Street, Al-Azarita": "37 شارع عمر لطفي، الأزاريطة",
+    "37 Omar Lotfy Street, Al-Azarita": "37 شارع عمر لطفي، الأزاريطة",
     "On the tram line, first floor, administrative entrance, apartment 7, Alexandria": "على خط الترام، الدور الأول، المدخل الإداري، شقة 7، الإسكندرية",
     "Open in Maps": "افتح في الخرائط",
     "Opening hours": "ساعات العمل",
