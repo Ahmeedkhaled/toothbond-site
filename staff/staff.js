@@ -877,6 +877,7 @@
   }
 
   async function renderPatient(main, p) {
+    var planGot = await planFor(p);
     var allFollows = await loadFollowups(false);
     var key = phoneKey(p.phone);
     p.follows = allFollows.filter(function (f) {
@@ -926,6 +927,7 @@
       '<div class="card">' + pays +
       (isDoctor() || isAssistant() ? '<button class="btn btn-ghost btn-block" type="button" id="patPay" style="margin-top:10px">' +
         esc(T('Record a payment')) + '</button>' : '') + '</div>' +
+      planSectionHtml(p, planGot) +
       '<div class="section-title">' + esc(T('Requests')) + '</div>' +
       '<div class="card">' + books + '</div>' +
       '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">' +
@@ -944,6 +946,19 @@
     });
     main.querySelector('#patFollow').addEventListener('click', function () {
       followupSheet({ name: p.name, phone: p.phone });
+    });
+    var planAdd = main.querySelector('#patPlanAdd');
+    if (planAdd) {
+      planAdd.addEventListener('click', async function () {
+        var got = await ensurePlan(p);
+        planLineSheet(got.plan, p, null);
+      });
+    }
+    Array.prototype.forEach.call(main.querySelectorAll('[data-planline]'), function (b) {
+      b.addEventListener('click', function () {
+        var l = (planGot.lines || []).filter(function (x) { return x.id === b.getAttribute('data-planline'); })[0];
+        if (l) { planLineSheet(planGot.plan, p, l); }
+      });
     });
     main.querySelector('#patReview').addEventListener('click', function () {
       var link = reviewAskLink(p);
@@ -1163,6 +1178,125 @@
           body.actor_name = S.me.full_name;
           await api('tb_reviews', { method: 'POST', prefer: 'return=minimal', body: body });
         }
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ---------------- treatment plan (per patient) ---------------- */
+  async function planFor(p) {
+    var key = phoneKey(p.phone) || ('n:' + String(p.name || '').trim().toLowerCase());
+    var rows = (await api('tb_plans?select=*&phone_key=eq.' + encodeURIComponent(key))) || [];
+    var plan = rows[0] || null;
+    var lines = plan ? ((await api('tb_plan_lines?select=*&plan_id=eq.' + plan.id + '&order=position.asc')) || []) : [];
+    return { key: key, plan: plan, lines: lines };
+  }
+
+  async function ensurePlan(p) {
+    var got = await planFor(p);
+    if (got.plan) { return got; }
+    var made = await api('tb_plans', {
+      method: 'POST', prefer: 'return=representation',
+      body: {
+        phone_key: got.key, patient_name: p.name, phone: p.phone || null,
+        created_by: S.me.id, actor_name: S.me.full_name
+      }
+    });
+    return { key: got.key, plan: made && made[0], lines: [] };
+  }
+
+  function planSectionHtml(p, got) {
+    var lines = got.lines || [];
+    var total = 0;
+    lines.forEach(function (l) { total += Number(l.price || 0); });
+    var doneTotal = 0;
+    lines.forEach(function (l) { if (l.done) { doneTotal += Number(l.price || 0); } });
+    var body = lines.length ? lines.map(function (l) {
+      return '<div class="plan-row' + (l.done ? ' is-done' : '') + '">' +
+        '<button class="plan-tick' + (l.done ? ' is-on' : '') + '" type="button" data-planline="' + esc(l.id) + '" aria-label="' + esc(T('Done')) + '">' +
+        (l.done ? '&#10003;' : '') + '</button>' +
+        '<div class="plan-main"><div class="who-name">' + esc(l.treatment) + '</div>' +
+        '<div class="muted">' + [l.area, l.stage].filter(Boolean).map(esc).join(' · ') + (l.note ? (l.area || l.stage ? ' · ' : '') + esc(l.note) : '') + '</div></div>' +
+        '<div class="plan-price num">' + esc(money(l.price)) + '</div></div>';
+    }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No treatments planned yet.')) + '</div>';
+
+    return '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<span>' + esc(T('Treatment plan')) + '</span>' +
+      '<span style="display:flex;gap:6px">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="patPlanAdd">' + esc(T('Add a line')) + '</button>' +
+      '<a class="btn btn-ghost btn-sm" href="plan.html?k=' + encodeURIComponent(got.key) + '" target="_blank" rel="noopener">' + esc(T('Print')) + '</a>' +
+      '</span></div>' +
+      '<div class="card">' + body +
+      (lines.length ? '<div class="plan-total"><span>' + esc(T('Total')) + '</span>' +
+        '<b class="num">' + esc(money(total)) + '</b></div>' +
+        (doneTotal ? '<div class="muted" style="text-align:end">' + esc(T('{n} of it done', { n: money(doneTotal) })) + '</div>' : '') : '') +
+      '</div>';
+  }
+
+  function planLineSheet(plan, patient, line) {
+    line = line || {};
+    var form = sheet(
+      '<h3>' + esc(line.id ? T('Edit the line') : T('Add a treatment')) + '</h3>' +
+      '<p class="lede">' + esc(patient.name || '') + '</p>' +
+      '<label class="field"><span>' + esc(T('Treatment')) + '</span>' +
+      '<input name="treatment" type="text" maxlength="200" value="' + esc(line.treatment || '') + '" placeholder="' + esc(T('Porcelain veneer')) + '" required></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Tooth / area')) + '</span>' +
+      '<input name="area" type="text" maxlength="80" value="' + esc(line.area || '') + '" placeholder="' + esc(T('Upper right 1–3')) + '"></label>' +
+      '<label class="field"><span>' + esc(T('Stage')) + '</span>' +
+      '<input name="stage" type="text" maxlength="80" value="' + esc(line.stage || '') + '" placeholder="' + esc(T('First visit')) + '"></label></div>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Price')) + '</span>' +
+      '<input name="price" type="number" min="0" step="50" inputmode="decimal" value="' + esc(line.price != null ? line.price : 0) + '"></label>' +
+      '<label class="field"><span>' + esc(T('Done')) + '</span>' +
+      '<select name="done"><option value="0"' + (line.done ? '' : ' selected') + '>' + esc(T('Not yet')) + '</option>' +
+      '<option value="1"' + (line.done ? ' selected' : '') + '>' + esc(T('Done')) + '</option></select></label></div>' +
+      '<label class="field"><span>' + esc(T('Note')) + '</span>' +
+      '<input name="note" type="text" maxlength="300" value="' + esc(line.note || '') + '"></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px">' +
+      (line.id ? '<button class="btn btn-danger btn-block" type="button" id="lineDel">' + esc(T('Delete')) + '</button>' : '') +
+      '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    var del = form.querySelector('#lineDel');
+    if (del) {
+      del.addEventListener('click', async function () {
+        try {
+          await api('tb_plan_lines?id=eq.' + line.id, { method: 'DELETE', prefer: 'return=minimal' });
+          closeSheet();
+          toast(T('Deleted.'));
+          await render();
+        } catch (err) { toast(err.message); }
+      });
+    }
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var treatment = form.elements.treatment.value.trim();
+      if (!treatment) { form.querySelector('#sheetErr').textContent = T('Write the treatment.'); return; }
+      btn.disabled = true;
+      var body = {
+        plan_id: plan.id,
+        treatment: treatment,
+        area: form.elements.area.value.trim() || null,
+        stage: form.elements.stage.value.trim() || null,
+        price: Number(form.elements.price.value || 0),
+        note: form.elements.note.value.trim() || null,
+        done: form.elements.done.value === '1'
+      };
+      try {
+        if (line.id) {
+          await api('tb_plan_lines?id=eq.' + line.id, { method: 'PATCH', prefer: 'return=minimal', body: body });
+        } else {
+          await api('tb_plan_lines', { method: 'POST', prefer: 'return=minimal', body: body });
+        }
+        await api('tb_plans?id=eq.' + plan.id, { method: 'PATCH', prefer: 'return=minimal', body: { updated_at: new Date().toISOString() } });
         closeSheet();
         toast(T('Saved.'));
         await render();
