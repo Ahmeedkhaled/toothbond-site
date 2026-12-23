@@ -594,6 +594,8 @@
 
   function render() {
     if (!S.me) { return; }
+    var loading = $('loadingView');
+    if (loading) { loading.hidden = true; }
     var main = $('main');
     var notice = (S.counts.filed || 0) < 20
       ? '<div class="card card-tight" style="border-color:var(--gold-soft);background:#fffaf0">' +
@@ -801,8 +803,9 @@
         if (p === 'granted') { startWatch(); }
       } catch (e) {}
     }
-    await loadDevices();
-    await refreshAll();
+    /* The two reads do not need each other, so they run together: this is most of the wait
+       on a cold load. */
+    await Promise.all([loadDevices(), refreshAll()]);
     render();
     if (S.refresh) { clearInterval(S.refresh); }
     S.refresh = setInterval(function () { refreshAll(); }, REFRESH_MS);

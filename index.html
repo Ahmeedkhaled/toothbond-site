@@ -954,6 +954,15 @@ main > section[id] { scroll-margin-top: 92px; }
   .work-note { font-size: .84rem; }
 }
 
+/* A 320px screen is 7px narrower than the header wants: tighten it rather than let the page
+   scroll sideways. */
+@media (max-width: 360px) {
+  .header-inner { gap: 10px; }
+  .header-actions { gap: 8px; }
+  .brand-logo { height: 30px; max-width: 126px; }
+  .lang-btn { padding: 6px 9px; }
+}
+
 /* ---------- navy header and gold wordmark (brand: navy + gold) ---------- */
 .site-header { background: rgba(13, 27, 48, .92); border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .site-header.is-stuck { background: #0d1b30; border-bottom-color: rgba(255, 255, 255, .1); box-shadow: 0 10px 30px rgba(8, 20, 38, .28); }

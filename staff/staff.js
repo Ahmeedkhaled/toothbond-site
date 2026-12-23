@@ -134,7 +134,7 @@
 
   async function signIn(username, password) {
     var name = String(username || '').trim().toLowerCase().replace(/\s+/g, '');
-    if (!name || !password) { throw new Error('Write your login name and password.'); }
+    if (!name || !password) { throw new Error(T('Write your login name and password.')); }
     var j = await tokenCall('password', { email: name + CFG.domain, password: password });
     var s = {
       access_token: j.access_token,
@@ -2263,7 +2263,7 @@
 
   function addStaffSheet() {
     var form = sheet(
-      '<h3>Add a person</h3><p class="lede">They sign in with this login name and password. No email needed.</p>' +
+      '<h3>' + esc(T('Add a person')) + '</h3><p class="lede">' + esc(T('They sign in with this login name and password. No email needed.')) + '</p>' +
       '<label class="field"><span>Full name</span><input name="full_name" type="text" placeholder="Sara Ahmed" required></label>' +
       '<label class="field"><span>Login name</span><input name="username" type="text" autocapitalize="none" spellcheck="false" placeholder="sara" required></label>' +
       '<label class="field"><span>First password</span><input name="password" type="text" placeholder="at least 6 characters" required></label>' +
@@ -2290,7 +2290,7 @@
           grace_minutes: Number(f.elements.grace_minutes.value || 0)
         });
         closeSheet();
-        toast('Added. Give them the login name and password.');
+        toast(T('Added. Give them the login name and password.'));
         await render();
       } catch (err) {
         btn.disabled = false;
@@ -2701,9 +2701,9 @@
         (urls[it.id] ? '<button class="inv-thumb-btn" type="button" data-photo="' + esc(it.id) + '" aria-label="' + esc(T('See the picture')) + '">' +
           '<img class="inv-thumb" src="' + esc(urls[it.id]) + '" alt=""></button>' : '') +
         '<div class="inv-name"><div class="who-name">' + esc(it.name) + '</div>' +
-        '<div class="muted">' + esc(it.unit ? it.unit : '') + '</div></div>' +
+        '<div class="muted">' + (it.unit ? ' ' + esc(it.unit) : '') + '</div></div>' +
         '<div class="inv-qty' + (out ? ' is-zero' : '') + '"><span class="num">' + esc(hrs(q)) + '</span>' +
-        (it.unit ? '<small>' + esc(it.unit) + '</small>' : '') + '</div></div>' +
+        (it.unit ? ' <small>' + esc(it.unit) + '</small>' : '') + '</div></div>' +
         (canEdit ? '<div class="inv-actions">' +
           (out
             ? '<button class="btn btn-ghost btn-sm" type="button" disabled>' + esc(T('Out of stock')) + '</button>'
@@ -3192,7 +3192,7 @@
     main.innerHTML =
       '<div class="page-head"><div><h2>' + esc(T('My work')) + '</h2>' +
       '<div class="page-sub">' + esc(dayLabel(today)) + '</div></div></div>' +
-      '<div class="card"><div class="stamp-grid">' +
+      '<div class="card"><div class="stamp-grid stamp-grid-2">' +
       stampBtn('arrived', T('I have arrived'), T('Record the time you came in'), mine && mine.arrived_at) +
       stampBtn('left', T('I am leaving'), T('Record the time you go home'), mine && mine.left_at) +
       '</div><div class="today-row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">' +

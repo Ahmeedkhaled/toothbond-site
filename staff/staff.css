@@ -366,3 +366,7 @@ html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}
 /* A quiet warning under a team card, when the address on it cannot receive mail. */
 .staff-note { margin: 2px 0 10px; font-size: .82rem; color: var(--warn); background: var(--warn-soft);
   border-radius: 10px; padding: 8px 10px; }
+
+/* The outside doctor has two stamps, not three: each one gets the card's full width, so the
+   labels never wrap to three lines. */
+.stamp-grid-2 { grid-template-columns: 1fr; }

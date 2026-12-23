@@ -143,3 +143,6 @@ pre.script{margin:10px 0 0;background:#0d1b30;color:#e8eef7;border-radius:var(--
 .okline{color:var(--ok);font-size:.85rem;margin-top:8px}
 html[dir="rtl"] .result{text-align:right}
 html[dir="rtl"] .xsub,html[dir="rtl"] .tiny{letter-spacing:0}
+
+/* Shown the moment the page opens, so a cold load is never a blank header. */
+.loading { min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; }
