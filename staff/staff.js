@@ -2079,6 +2079,11 @@
   /* ---------------- team (doctor) ---------------- */
   async function viewTeam(main) {
     S.staff = (await api('tb_staff?select=*&order=role.asc,full_name.asc')) || [];
+    S.emails = {};
+    try {
+      var mail = (await api('rpc/tb_staff_emails', { method: 'POST', body: {} })) || [];
+      mail.forEach(function (r) { S.emails[r.id] = r.email; });
+    } catch (e) { S.emails = {}; }
     var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
     var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -2086,11 +2091,14 @@
       '<div class="page-head"><div><h2>Team</h2><div class="page-sub">Who can sign in, and the rules for pay.</div></div>' +
       '<button class="btn btn-primary btn-sm" type="button" id="addStaffBtn">Add person</button></div>' +
       S.staff.map(function (s) {
+        var mail = S.emails && S.emails[s.id] ? S.emails[s.id] : '';
         var facts = '<span>' + esc(T('Login')) + ' <b>' + esc(s.username) + '</b></span>' +
+          '<span>' + esc(T('Email')) + ' <b>' + (mail ? ltr(mail) : esc(T('none on file'))) + '</b></span>' +
           '<span>' + esc(T('Shift')) + ' <b>' + esc(String(s.shift_start).slice(0, 5)) + '</b></span>' +
           '<span>' + esc(T('Grace')) + ' <b>' + esc(s.grace_minutes) + ' ' + esc(T('min')) + '</b></span>';
         var actions = '<button class="btn btn-ghost btn-sm" type="button" data-edit="' + esc(s.id) + '">Edit rules</button>' +
-          '<button class="btn btn-ghost btn-sm" type="button" data-pass="' + esc(s.id) + '">New password</button>';
+          '<button class="btn btn-ghost btn-sm" type="button" data-pass="' + esc(s.id) + '">' +
+          esc(s.id === S.me.id ? T('Change my password') : T('Set a temporary password')) + '</button>';
         if (s.id !== S.me.id) {
           actions += s.is_active
             ? '<button class="btn btn-danger btn-sm" type="button" data-off="' + esc(s.id) + '">Remove</button>'
@@ -2129,7 +2137,10 @@
       b.addEventListener('click', function () { editStaffSheet(b.getAttribute('data-edit')); });
     });
     Array.prototype.forEach.call(main.querySelectorAll('[data-pass]'), function (b) {
-      b.addEventListener('click', function () { passwordSheet(b.getAttribute('data-pass')); });
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pass');
+        if (id === S.me.id) { accountSheet(false); } else { passwordSheet(id); }
+      });
     });
     Array.prototype.forEach.call(main.querySelectorAll('[data-off]'), function (b) {
       b.addEventListener('click', async function () {
@@ -2269,21 +2280,26 @@
   function passwordSheet(id) {
     var p = S.staff.filter(function (s) { return s.id === id; })[0];
     var form = sheet(
-      '<h3>New password</h3><p class="lede">For ' + esc(p ? p.full_name : 'this person') + '. Tell them the new one after you save.</p>' +
-      '<label class="field"><span>New password</span><input name="password" type="text" placeholder="at least 6 characters" required></label>' +
+      '<h3>' + esc(T('Set a temporary password')) + '</h3>' +
+      '<p class="lede">' + esc(T('For {name}. Tell them this password yourself; they will be asked to choose their own the next time they sign in, and nobody here sees it.', { name: p ? p.full_name : '' })) + '</p>' +
+      '<label class="field"><span>' + esc(T('Temporary password')) + '</span><input name="password" type="text" placeholder="' + esc(T('at least 8 characters')) + '" required></label>' +
       '<p class="error" id="sheetErr"></p>' +
-      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>Cancel</button>' +
-      '<button class="btn btn-primary btn-block" type="submit">Save password</button></div>'
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
     );
     form.querySelector('[data-close]').addEventListener('click', closeSheet);
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var btn = form.querySelector('[type="submit"]');
+      if (String(form.elements.password.value || '').length < 8) {
+        form.querySelector('#sheetErr').textContent = T('Use at least 8 characters.'); return;
+      }
       btn.disabled = true;
       try {
         await callFn({ action: 'password', id: id, password: form.elements.password.value });
+        try { await api('rpc/tb_mark_must_change', { method: 'POST', body: { p_id: id } }); } catch (e2) {}
         closeSheet();
-        toast('Password changed.');
+        toast(T('Temporary password set. They pick their own the next time they sign in.'));
       } catch (err) {
         btn.disabled = false;
         form.querySelector('#sheetErr').textContent = err.message;
@@ -3277,26 +3293,41 @@
     signOut();
   }
 
-  function accountSheet() {
+  function accountSheet(forced) {
     var form = sheet(
-      '<h3>' + esc(S.me.full_name) + '</h3><p class="lede">Signed in as <b>' + esc(S.me.username) + '</b>. ' +
-      'Change your own password here whenever you like.</p>' +
-      '<label class="field"><span>New password</span><input name="password" type="password" placeholder="at least 6 characters" required></label>' +
+      '<h3>' + esc(forced ? T('Choose a new password') : S.me.full_name) + '</h3>' +
+      '<p class="lede">' + esc(forced
+        ? T('You are signed in with a temporary password. Pick your own now; nobody else will know it.')
+        : T('Signed in as {name}. Change your own password here whenever you like.', { name: S.me.username })) + '</p>' +
+      '<label class="field"><span>' + esc(T('Current password')) + '</span>' +
+      '<input name="current" type="password" autocomplete="current-password" required></label>' +
+      '<label class="field"><span>' + esc(T('New password')) + '</span>' +
+      '<input name="password" type="password" autocomplete="new-password" placeholder="' + esc(T('at least 8 characters')) + '" required></label>' +
+      '<label class="field"><span>' + esc(T('New password again')) + '</span>' +
+      '<input name="again" type="password" autocomplete="new-password" required></label>' +
       '<p class="error" id="sheetErr"></p>' +
-      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>Close</button>' +
-      '<button class="btn btn-primary btn-block" type="submit">Change password</button></div>' +
-      '<button class="btn btn-ghost btn-block" type="button" id="signOutAll" style="margin-top:10px">Sign out everywhere</button>'
+      '<div style="display:flex;gap:8px">' +
+      (forced ? '' : '<button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>') +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Change password')) + '</button></div>' +
+      (forced ? '' : '<button class="btn btn-ghost btn-block" type="button" id="signOutAll" style="margin-top:10px">' + esc(T('Sign out everywhere')) + '</button>')
     );
-    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    var closeBtn = form.querySelector('[data-close]');
+    if (closeBtn) { closeBtn.addEventListener('click', closeSheet); }
     var allBtn = form.querySelector('#signOutAll');
     if (allBtn) { allBtn.addEventListener('click', function () { signOutEverywhere(); }); }
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var pw = form.elements.password.value;
-      if (pw.length < 6) { form.querySelector('#sheetErr').textContent = 'Use at least 6 characters.'; return; }
+      var again = form.elements.again.value;
+      if (pw.length < 8) { form.querySelector('#sheetErr').textContent = T('Use at least 8 characters.'); return; }
+      if (pw !== again) { form.querySelector('#sheetErr').textContent = T('The two new passwords do not match.'); return; }
       var btn = form.querySelector('[type="submit"]');
       btn.disabled = true;
       try {
+        /* Prove they know the current password before changing it: the provider
+           itself checks it, we do not compare anything ourselves. */
+        var me = await apiAuthUser();
+        await tokenCall('password', { email: me.email, password: form.elements.current.value });
         var tok = await token();
         var res = await fetch(CFG.url + '/auth/v1/user', {
           method: 'PUT',
@@ -3307,13 +3338,31 @@
           var j = await res.json().catch(function () { return {}; });
           throw new Error(j.msg || j.message || 'Could not change the password.');
         }
+        if (S.me.must_change_password) {
+          S.me.must_change_password = false;
+          try { await api('rpc/tb_clear_must_change', { method: 'POST', body: {} }); } catch (e2) {}
+        }
         closeSheet();
-        toast('Password changed.');
+        toast(T('Password changed.'));
       } catch (err) {
         btn.disabled = false;
-        form.querySelector('#sheetErr').textContent = err.message;
+        var msg = err.message || '';
+        form.querySelector('#sheetErr').textContent =
+          /invalid|credentials/i.test(msg) ? T('That is not your current password.') : msg;
       }
     });
+  }
+
+  /* Who am I, according to the provider: it holds the email, the staff row does not. */
+  async function apiAuthUser() {
+    var tok = await token();
+    var res = await fetch(CFG.url + '/auth/v1/user', {
+      headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok }
+    });
+    var j = {};
+    try { j = await res.json(); } catch (e) {}
+    if (!res.ok || !j.email) { throw new Error('Could not read your account.'); }
+    return j;
   }
 
   function wire() {
@@ -3356,7 +3405,9 @@
         });
       });
     }
-    $('whoBtn').addEventListener('click', function () { if (S.me) { accountSheet(); } });
+    $('whoBtn').addEventListener('click', function () { if (S.me) { accountSheet(false); } });
+    /* A temporary password has to be replaced before anything else happens. */
+    if (S.me && S.me.must_change_password) { accountSheet(true); }
     $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) { closeSheet(); } });
   }
 
