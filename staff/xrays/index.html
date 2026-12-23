@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tooth Bond — X-rays</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1b30">
+<link rel="icon" href="../../favicon-tb.png">
+<link rel="apple-touch-icon" href="../../logo-mark-tb.png">
+<link rel="stylesheet" href="xray.css">
+</head>
+<body>
+
+<div class="app" id="appView" hidden>
+  <header class="topbar">
+    <a class="topbar-brand" href="../" title="Tooth Bond">
+      <img class="brand-lockup" src="../../logo-lockup.png" alt="Tooth Bond Dental Clinic" width="135" height="34">
+    </a>
+    <div class="topbar-right">
+      <button class="lang-btn" id="langBtn" type="button">العربية</button>
+      <a class="icon-btn" href="../" title="Back to the staff area" aria-label="Back to the staff area">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+  </header>
+  <main id="main" class="main"></main>
+</div>
+
+<section class="login" id="loginView" hidden>
+  <div class="login-card">
+    <div class="brand">
+      <img class="brand-lockup brand-lockup-light" src="../../logo-lockup-light.png" alt="Tooth Bond Dental Clinic" width="174" height="44">
+    </div>
+    <h1 id="needTitle">Sign in first</h1>
+    <p class="lede" id="needBody">The X-ray page opens inside the staff area. Sign in there, then come back.</p>
+    <a class="btn btn-primary btn-block" href="../" id="needBtn">Go to the staff area</a>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog class="lightbox" id="lightbox">
+  <form method="dialog"><img id="lightImg" alt=""><button class="btn btn-ghost btn-block" type="submit">Close</button></form>
+</dialog>
+
+<script src="xray.js?v=1"></script>
+</body>
+</html>
