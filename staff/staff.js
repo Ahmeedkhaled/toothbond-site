@@ -1511,10 +1511,27 @@
   }
 
   /* ---------------- my day ---------------- */
+  /* Lateness against the shift start, never more than one shift long, and zero when the
+     arrival is after the shift would already have ended: a night shift is not a
+     fifteen-hour lateness. The clinic's day is the target hours divided over 26 days. */
+  function lateMinutesOf(arrivedAt, shiftStart, grace, dayHours) {
+    if (!arrivedAt) { return 0; }
+    var am = parts(arrivedAt).minutes;
+    var start = shiftMinutes(shiftStart);
+    var len = Math.round((dayHours || 7) * 60);
+    if (am > start + len) { return 0; }
+    var m = am - start - Number(grace || 0);
+    if (m <= 0) { return 0; }
+    return Math.min(m, len);
+  }
+
+  function dayHoursNow() {
+    return Math.round((moneyRules().target / 26) * 10) / 10;
+  }
+
   function myLateMinutes(row) {
     if (!row || !row.arrived_at) { return 0; }
-    var mins = Math.max(0, parts(row.arrived_at).minutes - shiftMinutes(S.me.shift_start));
-    return mins > Number(S.me.grace_minutes || 0) ? mins : 0;
+    return lateMinutesOf(row.arrived_at, S.me.shift_start, S.me.grace_minutes, dayHoursNow());
   }
 
   async function viewDay(main) {
@@ -1639,6 +1656,7 @@
     var byDate = {};
     rows.forEach(function (r) { if (r.user_id === person.id) { byDate[r.work_date] = r; } });
     var out = { present: 0, absent: 0, lateTimes: 0, lateMinutes: 0, chargeable: 0, days: [] };
+    var dayHours = dayHoursNow();
     /* Do not invent absences for days before the person was added to the clinic. */
     var startISO = person.created_at ? parts(person.created_at).date : '0000-01-01';
     for (var d = 1; d <= days; d++) {
@@ -1654,13 +1672,12 @@
       }
       if (r && r.arrived_at) {
         out.present++;
-        var mins = Math.max(0, parts(r.arrived_at).minutes - shiftMinutes(person.shift_start));
-        var grace = Number(person.grace_minutes || 0);
-        var late = mins > grace;
+        var mins = lateMinutesOf(r.arrived_at, person.shift_start, person.grace_minutes, dayHours);
+        var late = mins > 0;
         if (late) {
           out.lateTimes++;
           out.lateMinutes += mins;
-          out.chargeable += mins - grace;
+          out.chargeable += mins;
         }
         out.days.push({ date: iso, state: late ? 'late' : 'present', late: mins, in: hhmm(r.arrived_at), out: hhmm(r.left_at) });
         continue;
@@ -2436,8 +2453,7 @@
         }
       }
       if (r.arrived_at) {
-        var am = parts(r.arrived_at).minutes;
-        if (am > start + grace) { lateH += (am - start - grace) / 60; }
+        lateH += lateMinutesOf(r.arrived_at, person.shift_start, grace, dayHours) / 60;
       }
       if (r.left_at) {
         var lm = parts(r.left_at).minutes;

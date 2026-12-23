@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <!-- build 2026-12-23 12:36 doctor -->
 <meta charset="utf-8">
@@ -7,7 +7,13 @@
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
 <meta name="description" content="Tooth Bond Dental Clinic is a cosmetic and restorative dental clinic in Alexandria. Veneers, composite bonding, whitening, implants and periodontal care, planned before anything begins.">
 <meta name="theme-color" content="#0c3033">
-<script>document.documentElement.classList.add('motion');</script>
+<script>
+  document.documentElement.classList.add('motion');
+  /* A visitor who chose English last time gets English straight away, with no flash of
+     Arabic first. Everyone else stays on the Arabic document this file is written with. */
+  try { if (localStorage.getItem('tb_lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; } } catch (e) {}
+</script>
+<script src="i18n.js?v=40"></script>
 <meta property="og:title" content="Tooth Bond Dental Clinic | Alexandria">
 <meta property="og:description" content="Veneers, whitening, implants and everyday dentistry in Alexandria, planned tooth by tooth.">
 <meta property="og:type" content="website">
@@ -1704,7 +1710,6 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   <a class="fab fab-book" href="#book">Book</a>
 </div>
 
-<script src="i18n.js?v=12"></script>
 <script>
 /* Tooth Bond Clinic - site behaviour
    No dependencies. Everything degrades to a readable page without JS. */

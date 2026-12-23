@@ -764,7 +764,9 @@
     AR: AR,
     KEY: KEY,
     lang: function () {
-      try { return localStorage.getItem(KEY) === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; }
+      /* Arabic unless the visitor has chosen English. The clinic's patients read Arabic;
+         English stays one tap away and is remembered once picked. */
+      try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
     },
     setLang: function (l) {
       try { localStorage.setItem(KEY, l === 'ar' ? 'ar' : 'en'); } catch (e) {}
