@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 04:20 doctor -->
+<!-- build 2026-12-23 04:26 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -1722,15 +1722,18 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     if (!band || band.getAttribute('data-ready')) { return; }
     var track = band.querySelector('.band-track');
     if (!track) { return; }
+    /* Copy each figure from its markup with the image src turned into data-src:
+       cloning a node that still carries a src makes Chrome fetch every photo at
+       page load, which is exactly what the lazy attributes are there to avoid. */
     Array.prototype.slice.call(track.children).forEach(function (fig) {
-      var copy = fig.cloneNode(true);
+      var html = fig.outerHTML.replace(/\ssrc="/g, ' data-src="');
+      var box = document.createElement('div');
+      box.innerHTML = html;
+      var copy = box.firstElementChild;
+      if (!copy) { return; }
       copy.setAttribute('aria-hidden', 'true');
       Array.prototype.forEach.call(copy.querySelectorAll('img'), function (img) {
         img.setAttribute('alt', '');
-        /* a cloned <img> starts its own fetch at once, so the copy waits without a
-           src until the section is near; otherwise every case photo loads up front */
-        img.setAttribute('data-src', img.getAttribute('src'));
-        img.removeAttribute('src');
       });
       track.appendChild(copy);
     });
