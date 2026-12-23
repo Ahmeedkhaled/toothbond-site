@@ -633,7 +633,7 @@
   /* ---------------- a booking that did not come from the website ---------------- */
   var SOURCE_LABEL = { website: 'Website', whatsapp: 'WhatsApp', phone: 'Phone call', walkin: 'Walk-in', instagram: 'Instagram' };
   var SERVICES = ['Veneers', 'Composite bonding', 'Whitening', 'Implant', 'Gum treatment',
-    'Root canal or filling', 'Not sure, I need a check-up'];
+    'Root canal or filling', 'Pediatric dentistry', 'Orthodontics', 'Not sure, I need a check-up'];
 
   function newBookingSheet() {
     var today = todayISO();
