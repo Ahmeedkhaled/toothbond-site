@@ -166,6 +166,7 @@
     "Choose a treatment": "اختر العلاج",
     "Veneers": "فينير",
     "Veneers, in three stages": "فينير على ثلاث مراحل",
+    "Diastema closure in one visit": "قفل الفراغات بحشو كمبوزت في جلسة واحدة",
     "Composite bonding": "ترميم تجميلي",
     "Gum treatment": "علاج لثة",
     "Root canal or filling": "عصب أو حشو",
