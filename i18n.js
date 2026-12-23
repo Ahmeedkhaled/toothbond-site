@@ -80,6 +80,9 @@
     /* ---------- dentist ---------- */
     "Portrait photo slot": "مكان الصورة الشخصية",
     "Dr. Ebtehal Hassan": "د. ابتهال حسن",
+    "Dentist at Tooth Bond Dental Clinic": "طبيبة الأسنان في توث بوند",
+    "Dr. Ebtehal Hassan's signature": "توقيع د. ابتهال حسن",
+    "She sees patients at the clinic in Al-Azarita, Alexandria.": "تستقبل المرضى في العيادة في الأزاريطة، الإسكندرية.",
     "Perio, implant, biomimetic and cosmetic dentist": "أخصائية لثة وزراعة وترميم تجميلي",
     "Ebtehal works across three areas that usually get split between clinics: the gums, the implant and the cosmetic result. In practice that means a case can be assessed, treated and finished here, in the order that protects the tooth, rather than in the order that is quickest.": "تعمل ابتهال في ثلاثة مجالات غالبًا ما تتوزع بين عيادات مختلفة: اللثة، والزرعة، والنتيجة التجميلية. عمليًا يعني ذلك أن الحالة تُقيَّم وتُعالَج وتُنهى هنا، بالترتيب الذي يحمي السن وليس بالترتيب الأسرع.",
     "Her cases in the clinic's own posts run from gum contouring before veneers to composite bonding in a single visit, and she photographs each stage so the patient can see what changed.": "حالاتها في منشورات العيادة تمتد من تشكيل اللثة قبل الفينير إلى الترميم التجميلي في زيارة واحدة، وتصوّر كل مرحلة ليرى المريض ما تغيّر.",

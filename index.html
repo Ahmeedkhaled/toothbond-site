@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 02:00 motion -->
+<!-- build 2026-12-23 02:20 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -474,6 +474,19 @@ a.fact-value:hover { color: var(--teal); }
   color: var(--teal);
   margin-bottom: 1.1em;
 }
+
+/* her signature, drawn on as the section arrives. The default is fully drawn,
+   so with no JavaScript or with reduced motion it is simply there. */
+.signature {
+  display: block;
+  width: min(232px, 66%);
+  height: auto;
+  margin: 2px 0 20px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(var(--sig, 108%) - 7%), rgba(0, 0, 0, 0) var(--sig, 108%));
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(var(--sig, 108%) - 7%), rgba(0, 0, 0, 0) var(--sig, 108%));
+}
+html[dir="rtl"] .signature { margin-inline: 0; }
+.dentist-line { font-size: .98rem; }
 .dentist-copy p { color: var(--slate); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 22px 0 26px; padding: 0; }
 .chips li {
@@ -1135,36 +1148,21 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     <div class="wrap dentist-inner">
       <div class="dentist-portrait">
         <div class="portrait-slot" data-photo-slot="dentist">
-          <img src="dentist.jpg" alt="Dr. Ebtehal Hassan" data-photo>
+          <img src="dentist.jpg" alt="Dr. Ebtehal Hassan" width="800" height="1000" loading="lazy" decoding="async" data-photo>
           <span class="portrait-initials" aria-hidden="true">EH</span>
         </div>
-        <p class="slot-note">Portrait photo slot</p>
       </div>
 
-      <!-- DOCTOR SECTION: swap-ready block.
-           Everything below the name is written to be replaced when the clinic sends her CV:
-           .role = her title, the two paragraphs = what she actually does, .chips = her focus areas.
-           Portrait: drop dentist.jpg into src/assets (4:5, 800x1000 or larger) and rebuild. -->
+      <!-- Doctor block. Only what the clinic has given us: her name, that she is the
+           dentist at Tooth Bond, and the signature from her business card.
+           A bio goes here when she sends one; nothing about qualifications or years
+           of experience is written until then. -->
       <div class="dentist-copy">
         <p class="eyebrow">Your dentist</p>
         <h2>Dr. Ebtehal Hassan</h2>
-        <p class="role">Perio, implant, biomimetic and cosmetic dentist</p>
-        <p>
-          Ebtehal works across three areas that usually get split between clinics: the gums, the implant
-          and the cosmetic result. In practice that means a case can be assessed, treated and finished
-          here, in the order that protects the tooth, rather than in the order that is quickest.
-        </p>
-        <p>
-          Her cases in the clinic's own posts run from gum contouring before veneers to composite bonding
-          in a single visit, and she photographs each stage so the patient can see what changed.
-        </p>
-        <ul class="chips">
-          <li>Veneers</li>
-          <li>Composite bonding</li>
-          <li>Implants</li>
-          <li>Periodontics</li>
-          <li>Whitening</li>
-        </ul>
+        <p class="role">Dentist at Tooth Bond Dental Clinic</p>
+        <img class="signature" src="signature-dr-ebtehal.png" alt="Dr. Ebtehal Hassan's signature" width="456" height="95" loading="lazy" decoding="async" data-signature>
+        <p class="dentist-line">She sees patients at the clinic in Al-Azarita, Alexandria.</p>
         <a class="link-arrow" href="#book">Book with Dr. Ebtehal</a>
       </div>
     </div>
@@ -1729,6 +1727,41 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     }, 2500);
   }
 
+  /* ---------- signature draws itself ---------- */
+  function initSignature() {
+    var sigs = document.querySelectorAll('[data-signature]');
+    if (!sigs.length) { return; }
+
+    var draw = function (el) {
+      if (el.getAttribute('data-drawn')) { return; }
+      el.setAttribute('data-drawn', '1');
+      var started = 0;
+      var duration = 1200;
+      var tick = function (now) {
+        if (!started) { started = now; }
+        var p = Math.min(1, (now - started) / duration);
+        var eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        el.style.setProperty('--sig', (eased * 108).toFixed(2) + '%');
+        if (p < 1) { window.requestAnimationFrame(tick); }
+      };
+      window.requestAnimationFrame(tick);
+    };
+
+    Array.prototype.forEach.call(sigs, function (el) {
+      if (REDUCE_MOTION || !('IntersectionObserver' in window)) {
+        el.style.setProperty('--sig', '108%');
+        return;
+      }
+      el.style.setProperty('--sig', '0%');
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { io.unobserve(entry.target); draw(entry.target); }
+        });
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0.4 });
+      io.observe(el);
+    });
+  }
+
   /* ---------- booking form ---------- */
   function initBooking() {
     var form = document.getElementById('bookingForm');
@@ -1954,6 +1987,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     initNav();
     initActiveNav();
     initReveal();
+    initSignature();
     initBooking();
     initYear();
   });
