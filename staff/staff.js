@@ -897,7 +897,7 @@
       '<div class="pat-facts">' +
       '<span>' + esc(T('Visits')) + ' <b>' + esc(p.visits.length) + '</b></span>' +
       '<span>' + esc(T('Paid in total')) + ' <b>' + esc(money(p.paid)) + '</b></span>' +
-      (p.last ? '<span>' + esc(T('Last visit')) + ' <b>' + esc(dayLabel(p.last)) + '</b></span>' : '') +
+      (p.visits.length && p.last ? '<span>' + esc(T('Last visit')) + ' <b>' + esc(dayLabel(p.last)) + '</b></span>' : '') +
       '</div>' +
       '<div class="pat-actions">' +
       (p.phone ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(p.phone) + '">' + esc(T('Call')) + '</a>' : '') +
