@@ -169,6 +169,7 @@
     "Veneers, in three stages": "فينير على ثلاث مراحل",
     "Diastema closure in one visit": "قفل الفراغات بحشو كمبوزت في جلسة واحدة",
     "Fiber-reinforced composite, before and after": "حشو ليزر مدعم بفايبر، قبل وبعد",
+    "Fiber-reinforced composite, in three stages": "حشو كمبوزت مدعم بفايبر على ثلاث مراحل",
     "Composite bonding": "ترميم تجميلي",
     "Gum treatment": "علاج لثة",
     "Root canal or filling": "عصب أو حشو",
