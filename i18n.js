@@ -165,6 +165,7 @@
     "What do you need?": "ما الذي تحتاجه؟",
     "Choose a treatment": "اختر العلاج",
     "Veneers": "فينير",
+    "Veneers, in three stages": "فينير على ثلاث مراحل",
     "Composite bonding": "ترميم تجميلي",
     "Gum treatment": "علاج لثة",
     "Root canal or filling": "عصب أو حشو",
