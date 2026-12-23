@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 02:38 doctor -->
+<!-- build 2026-12-23 02:52 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -552,11 +552,11 @@ html[dir="rtl"] .signature { margin-inline: 0; }
 .step p { font-size: .89rem; margin: 0; }
 
 /* ---------- work ---------- */
-.work-grid { align-items: start; }
+.work-grid { align-items: start; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .work-card { margin: 0; }
 .work-frame {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--case-ratio, 4 / 3);
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -566,7 +566,7 @@ html[dir="rtl"] .signature { margin-inline: 0; }
   place-items: center;
 }
 .work-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.work-frame img:not([data-loaded]) { display: none; }
+.work-frame img:not([data-loaded]) { opacity: 0; }  /* not display:none: a lazy image that is display:none never loads */
 .frame-placeholder {
   font-size: .72rem;
   letter-spacing: .16em;
@@ -1252,42 +1252,32 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         <p class="eyebrow">Selected work</p>
         <h2>Cases from the clinic.</h2>
         <p class="section-lede">
-          The clinic photographs each stage of a case and posts the finished result. The three slots below
-          are for the photographs the clinic will supply; the treatment type each one shows is already set.
+          The clinic photographs each case before and after treatment. New ones are added here as they finish.
         </p>
       </div>
 
-      <div class="grid grid-3 work-grid">
+      <div class="grid work-grid">
+        <!-- One <figure> per case, newest first. To add a case: put the photo in
+             the repo root, copy a figure, change src, alt, --case-ratio (the
+             photo's own width / height, so nothing gets cropped) and the caption.
+             English lives here; the Arabic line goes in i18n.js. -->
         <figure class="work-card">
-          <div class="work-frame" data-photo-slot="work-1">
-            <img src="case-veneers.jpg" alt="Veneers case at Tooth Bond Clinic" data-photo>
+          <div class="work-frame" style="--case-ratio: 16 / 9">
+            <img src="case-implant.jpg" alt="Implant case at Tooth Bond Clinic, before and after" width="1400" height="787" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
           <figcaption>
-            <strong>Indirect veneers after orthodontics</strong>
-            <span>Gum contouring first, then guided preparation</span>
+            <strong>Implant</strong>
           </figcaption>
         </figure>
 
         <figure class="work-card">
-          <div class="work-frame" data-photo-slot="work-2">
-            <img src="case-composite.jpg" alt="Composite bonding case at Tooth Bond Clinic" data-photo>
+          <div class="work-frame" style="--case-ratio: 4 / 5">
+            <img src="case-veneers.jpg" alt="Veneers case at Tooth Bond Clinic, before above and after below" width="900" height="1125" loading="lazy" decoding="async" data-photo>
             <span class="frame-placeholder" aria-hidden="true">Before / after</span>
           </div>
           <figcaption>
-            <strong>Composite veneers, one visit</strong>
-            <span>Built up by hand, no tooth removed</span>
-          </figcaption>
-        </figure>
-
-        <figure class="work-card">
-          <div class="work-frame" data-photo-slot="work-3">
-            <img src="case-whitening.jpg" alt="Whitening result at Tooth Bond Clinic" data-photo>
-            <span class="frame-placeholder" aria-hidden="true">Before / after</span>
-          </div>
-          <figcaption>
-            <strong>In-clinic whitening</strong>
-            <span>Same-day result, trays to maintain</span>
+            <strong>Veneers</strong>
           </figcaption>
         </figure>
       </div>

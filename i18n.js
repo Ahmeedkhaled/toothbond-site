@@ -116,7 +116,8 @@
     /* ---------- work ---------- */
     "Selected work": "أعمال مختارة",
     "Cases from the clinic.": "حالات من العيادة.",
-    "The clinic photographs each stage of a case and posts the finished result. The three slots below are for the photographs the clinic will supply; the treatment type each one shows is already set.": "تصوّر العيادة كل مرحلة من الحالة وتنشر النتيجة النهائية. الأماكن الثلاثة أدناه مخصصة للصور التي ستوفّرها العيادة، ونوع العلاج في كل منها محدد بالفعل.",
+    "The clinic photographs each case before and after treatment. New ones are added here as they finish.": "تصوّر العيادة كل حالة قبل العلاج وبعده. تُضاف حالات جديدة هنا حالما تنتهي.",
+    "Implant": "زراعة",
     "Before / after": "قبل / بعد",
     "Indirect veneers after orthodontics": "فينير غير مباشر بعد تقويم الأسنان",
     "Gum contouring first, then guided preparation": "تشكيل اللثة أولًا ثم تحضير موجَّه",
