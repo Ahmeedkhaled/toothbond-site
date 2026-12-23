@@ -1477,6 +1477,17 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     </div>
   </section>
 
+  <!-- Reviews (only shown when the clinic has published real quotes) -->
+  <section class="section section-tint" id="reviews" hidden>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Reviews</p>
+        <h2>What patients say.</h2>
+      </div>
+      <div class="review-grid" id="reviewGrid"></div>
+    </div>
+  </section>
+
   <!-- Booking -->
   <section class="section" id="book">
     <div class="wrap book-inner">
@@ -1659,6 +1670,36 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     url: 'https://lcyswpkyqayznmkpanoi.supabase.co',
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjeXN3cGt5cWF5em5ta3Bhbm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NTYxNjAsImV4cCI6MjExMzUzMjE2MH0.ij66Y6xBQjv1yVRQN6VCDp9_b30daDbivF5hMpfgpq0'
   };
+
+  /* ---------- reviews ----------
+     Only quotes the doctor marked published, and only ones with the patient's
+     permission. If there are none, the section stays hidden and nothing moves. */
+  function initReviews() {
+    var section = document.getElementById('reviews');
+    var grid = document.getElementById('reviewGrid');
+    if (!section || !grid) { return; }
+    fetch(CLINIC_DB.url + '/rest/v1/tb_reviews?select=patient_name,quote,rating&published=is.true&consent=is.true&order=created_at.desc&limit=9', {
+      headers: { apikey: CLINIC_DB.key, Authorization: 'Bearer ' + CLINIC_DB.key }
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      if (!rows || !rows.length) { return; }
+      grid.innerHTML = rows.map(function (v) {
+        var stars = v.rating ? new Array(v.rating + 1).join('\u2605') : '';
+        return '<article class="review-card">' +
+          (stars ? '<div class="review-stars" aria-hidden="true">' + stars + '</div>' : '') +
+          '<p class="review-quote">' + escapeHtml(v.quote) + '</p>' +
+          '<div class="review-who">' + escapeHtml(v.patient_name) + '</div></article>';
+      }).join('');
+      section.hidden = false;
+      if (typeof initReveal === 'function') { initReveal(); }
+      window.TB_I18N.applyDom(section);
+    }).catch(function () {});
+  }
+
+  function escapeHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
 
   function saveBooking(booking) {
     try {
@@ -1882,6 +1923,15 @@ html[dir="rtl"] .nav-toggle { order: -1; }
       observer.observe(document.getElementById(id));
     });
   }
+
+  /* ---------- reviews ---------- */
+  .review-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .review-grid { grid-template-columns: repeat(3, 1fr); } }
+  .review-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px;
+    box-shadow: 0 10px 30px rgba(13,27,48,.05); display: flex; flex-direction: column; gap: 10px; }
+  .review-stars { color: var(--gold); letter-spacing: 2px; font-size: .95rem; }
+  .review-quote { color: var(--ink); font-size: .95rem; line-height: 1.6; margin: 0; }
+  .review-who { color: var(--slate); font-size: .82rem; font-weight: 600; }
 
   /* ---------- reveal on scroll ---------- */
   var REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2224,6 +2274,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     initReveal();
     initSignature();
     initBooking();
+    initReviews();
     initYear();
   });
 })();

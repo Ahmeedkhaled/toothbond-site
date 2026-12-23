@@ -918,6 +918,7 @@
       (p.phone ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(p.phone) + '">' + esc(T('Call')) + '</a>' : '') +
       (wa ? '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' : '') +
       '<button class="btn btn-primary btn-sm" type="button" id="patAddVisit">' + esc(T('Add a case')) + '</button>' +
+      '<button class="btn btn-gold btn-sm" type="button" id="patReview">' + esc(T('Ask for a review')) + '</button>' +
       '</div></div>' +
       '<div class="section-title">' + esc(T('Visits')) + '</div>' +
       '<div class="card">' + visits + '</div>' +
@@ -943,6 +944,14 @@
     });
     main.querySelector('#patFollow').addEventListener('click', function () {
       followupSheet({ name: p.name, phone: p.phone });
+    });
+    main.querySelector('#patReview').addEventListener('click', function () {
+      var link = reviewAskLink(p);
+      if (!link) {
+        toast(T('Add the clinic\'s review link in Admin → Team first.'));
+        return;
+      }
+      window.open(link, '_blank', 'noopener');
     });
     wireFollowups(main);
     var payBtn = main.querySelector('#patPay');
@@ -1049,6 +1058,120 @@
         } catch (err) { b.disabled = false; toast(err.message); }
       });
     });
+  }
+
+  /* ---------------- reviews ---------------- */
+  function reviewAskLink(patient) {
+    var url = (S.settings && S.settings.review_url) || '';
+    if (!url) { return null; }
+    var msg = T('Hello {name}, thank you for visiting Tooth Bond. If you were happy with your visit, a short review here helps other patients find us: {link}',
+      { name: patient.name || '', link: url });
+    return patient.phone ? waLink(patient.phone, msg) : null;
+  }
+
+  async function viewReviews(main) {
+    var rows = (await api('tb_reviews?select=*&order=created_at.desc&limit=200')) || [];
+    var url = (S.settings && S.settings.review_url) || '';
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Reviews')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('Real quotes he has permission to show, and the link to ask for more.')) + '</div></div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="addReviewBtn">' + esc(T('Add a review')) + '</button></div>' +
+      (url
+        ? '<div class="card card-tight"><div class="muted">' + esc(T('The link patients are sent')) + '</div>' +
+          '<div style="word-break:break-all"><a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a></div></div>'
+        : '<div class="warn-band" style="margin-bottom:14px">' +
+          esc(T('No review link yet. Paste the clinic\'s Google review link in Admin → Team, and the "Ask for a review" button starts working.')) + '</div>') +
+      (rows.length ? rows.map(function (r) {
+        return '<article class="card">' +
+          '<div class="booking-top"><div><div class="booking-name">' + esc(r.patient_name) + '</div>' +
+          '<div class="muted">' + esc(T(r.source === 'in person' ? 'in person' : r.source)) +
+          (r.rating ? ' · ' + esc('\u2605'.repeat(r.rating)) : '') + '</div></div>' +
+          '<span class="pill ' + (r.published && r.consent ? 'pill-present' : 'pill-done') + '">' +
+          esc(r.published && r.consent ? T('On the website') : T('Not shown')) + '</span></div>' +
+          '<div class="booking-notes">' + esc(r.quote) + '</div>' +
+          '<div class="booking-actions">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-rvedit="' + esc(r.id) + '">' + esc(T('Edit')) + '</button>' +
+          '<button class="btn btn-danger btn-sm" type="button" data-rvdel="' + esc(r.id) + '">' + esc(T('Delete')) + '</button>' +
+          '</div></article>';
+      }).join('') : '<div class="card"><div class="empty"><strong>' + esc(T('No reviews yet')) + '</strong>' +
+        esc(T('Add one when a patient says something you want to show, with their permission.')) + '</div></div>');
+
+    $('addReviewBtn').addEventListener('click', function () { reviewSheet(null); });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-rvedit]'), function (b) {
+      b.addEventListener('click', function () {
+        var r = rows.filter(function (x) { return x.id === b.getAttribute('data-rvedit'); })[0];
+        reviewSheet(r);
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-rvdel]'), function (b) {
+      b.addEventListener('click', async function () {
+        if (!confirm(T('Delete this review?'))) { return; }
+        try {
+          await api('tb_reviews?id=eq.' + b.getAttribute('data-rvdel'), { method: 'DELETE', prefer: 'return=minimal' });
+          toast(T('Deleted.'));
+          await render();
+        } catch (err) { toast(err.message); }
+      });
+    });
+  }
+
+  function reviewSheet(r) {
+    r = r || {};
+    var form = sheet(
+      '<h3>' + esc(r.id ? T('Edit the review') : T('Add a review')) + '</h3>' +
+      '<p class="lede">' + esc(T('Only quotes he has permission to show, and only ones you switch on, appear on the website.')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Patient name')) + '</span>' +
+      '<input name="patient_name" type="text" maxlength="80" value="' + esc(r.patient_name || '') + '" required></label>' +
+      '<label class="field"><span>' + esc(T('What they said')) + '</span>' +
+      '<textarea name="quote" rows="3" maxlength="600" required>' + esc(r.quote || '') + '</textarea></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Stars')) + '</span>' +
+      '<select name="rating">' + [5, 4, 3, 2, 1].map(function (n) {
+        return '<option value="' + n + '"' + (Number(r.rating) === n ? ' selected' : '') + '>' + n + '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="field"><span>' + esc(T('Where from')) + '</span><select name="source">' +
+      ['google', 'whatsapp', 'in person', 'other'].map(function (k) {
+        return '<option value="' + esc(k) + '"' + (r.source === k ? ' selected' : '') + '>' + esc(T(k)) + '</option>';
+      }).join('') + '</select></label></div>' +
+      '<label class="wd" style="margin:6px 0 12px"><input type="checkbox" name="consent"' + (r.consent ? ' checked' : '') + '>' +
+      esc(T('The patient agreed we can show this')) + '</label>' +
+      '<label class="wd" style="margin:0 0 12px"><input type="checkbox" name="published"' + (r.published ? ' checked' : '') + '>' +
+      esc(T('Show it on the website')) + '</label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var name = form.elements.patient_name.value.trim();
+      var quote = form.elements.quote.value.trim();
+      if (!name || !quote) { form.querySelector('#sheetErr').textContent = T('Write the name and what they said.'); return; }
+      btn.disabled = true;
+      var body = {
+        patient_name: name, quote: quote,
+        rating: Number(form.elements.rating.value || 0) || null,
+        source: form.elements.source.value,
+        consent: form.elements.consent.checked,
+        published: form.elements.published.checked
+      };
+      try {
+        if (r.id) {
+          await api('tb_reviews?id=eq.' + r.id, { method: 'PATCH', prefer: 'return=minimal', body: body });
+        } else {
+          body.created_by = S.me.id;
+          body.actor_name = S.me.full_name;
+          await api('tb_reviews', { method: 'POST', prefer: 'return=minimal', body: body });
+        }
+        closeSheet();
+        toast(T('Saved.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
   }
 
   /* ---------------- editing and confirming a request ---------------- */
@@ -1792,6 +1915,8 @@
       '<input id="rTarget" type="number" min="0" step="1" inputmode="decimal" value="' + esc(moneyRules().target) + '"></label>' +
       '<label class="field"><span>Outside doctor share (%)</span>' +
       '<input id="rPct" type="number" min="0" max="100" step="1" inputmode="decimal" value="' + esc(moneyRules().pct) + '"></label>' +
+      '<label class="field"><span>Google review link</span>' +
+      '<input id="rReview" type="url" placeholder="https://g.page/r/…/review" value="' + esc((S.settings && S.settings.review_url) || '') + '"></label>' +
       '<p class="muted" style="margin:-4px 0 14px">These numbers are the only place the pay figures live. Nothing is deducted automatically: the month view reports the hours, and you add or deduct money yourself.</p>' +
       '<button class="btn btn-ghost btn-block" type="button" id="saveRulesBtn">Save clinic rules</button></div>';
 
@@ -1835,6 +1960,7 @@
             salary_base: Number($('rBase').value || 0),
             target_hours: Number($('rTarget').value || 0),
             external_share_pct: Number($('rPct').value || 0),
+            review_url: $('rReview').value.trim() || null,
             updated_at: new Date().toISOString()
           }
         });
@@ -2244,9 +2370,10 @@
   async function viewAdmin(main) {
     var which = S.admin || 'inventory';
     if (which === 'waste') { await viewWaste(main); }
+    else if (which === 'reviews') { await viewReviews(main); }
     else if (which === 'team') { await viewTeam(main); }
     else { which = 'inventory'; await viewInventory(main); }
-    var chips = [['inventory', T('Inventory')], ['waste', T('Waste')], ['team', T('Team')]];
+    var chips = [['inventory', T('Inventory')], ['waste', T('Waste')], ['reviews', T('Reviews')], ['team', T('Team')]];
     main.insertAdjacentHTML('afterbegin',
       '<div class="chips" style="margin-bottom:6px">' + chips.map(function (c) {
         return '<button class="chip' + (which === c[0] ? ' is-on' : '') + '" type="button" data-admin="' + c[0] + '">' + esc(c[1]) + '</button>';
