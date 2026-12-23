@@ -2464,6 +2464,13 @@
       var btn = form.querySelector('[type="submit"]');
       var amount = Number(form.elements.amount.value || 0);
       if (!(amount > 0)) { form.querySelector('#sheetErr').textContent = T('Write an amount.'); return; }
+      var left = Number(item.quantity || 0);
+      if (!adding && amount > left) {
+        form.querySelector('#sheetErr').textContent = left <= 0
+          ? T('This item is out. Add to it first.')
+          : T('Only {n} left.', { n: hrs(left) });
+        return;
+      }
       btn.disabled = true;
       try {
         await api('tb_payroll_adjust', {
@@ -2605,23 +2612,34 @@
     for (var i = 0; i < S.inv.length; i++) {
       if (S.inv[i].photo_path) { urls[S.inv[i].id] = await photoUrl(S.inv[i].photo_path); }
     }
-    var body = S.inv.length ? S.inv.map(function (it) {
+    function invCard(it) {
       var q = Number(it.quantity || 0);
-      return '<article class="card inv-card">' +
+      var out = q <= 0;
+      return '<article class="card inv-card' + (out ? ' is-out' : '') + '">' +
         '<div class="inv-top">' +
-        (urls[it.id] ? '<img class="inv-thumb" src="' + esc(urls[it.id]) + '" alt="">' : '') +
+        (urls[it.id] ? '<button class="inv-thumb-btn" type="button" data-photo="' + esc(it.id) + '" aria-label="' + esc(T('See the picture')) + '">' +
+          '<img class="inv-thumb" src="' + esc(urls[it.id]) + '" alt=""></button>' : '') +
         '<div class="inv-name"><div class="who-name">' + esc(it.name) + '</div>' +
         '<div class="muted">' + esc(it.unit ? it.unit : '') + '</div></div>' +
-        '<div class="inv-qty' + (q <= 0 ? ' is-zero' : '') + '"><span class="num">' + esc(hrs(q)) + '</span>' +
+        '<div class="inv-qty' + (out ? ' is-zero' : '') + '"><span class="num">' + esc(hrs(q)) + '</span>' +
         (it.unit ? '<small>' + esc(it.unit) + '</small>' : '') + '</div></div>' +
         (canEdit ? '<div class="inv-actions">' +
-          '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>' +
+          (out
+            ? '<button class="btn btn-ghost btn-sm" type="button" disabled>' + esc(T('Out of stock')) + '</button>'
+            : '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="-1">− ' + esc(T('Take out')) + '</button>') +
           '<button class="btn btn-ghost btn-sm" type="button" data-move="' + esc(it.id) + '" data-sign="1">+ ' + esc(T('Add')) + '</button>' +
           (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" data-hist="' + esc(it.id) + '">' + esc(T('History')) + '</button>' +
             '<button class="btn btn-danger btn-sm" type="button" data-delitem="' + esc(it.id) + '">' + esc(T('Delete')) + '</button>' : '') +
           '</div>' : '') + '</article>';
-    }).join('') : '<div class="card"><div class="empty"><strong>' + esc(T('Nothing in the inventory yet')) + '</strong>' +
-      esc(T('Add the materials you keep at the clinic, then add or take out as you use them.')) + '</div></div>';
+    }
+    var inStock = S.inv.filter(function (it) { return Number(it.quantity || 0) > 0; });
+    var outOfStock = S.inv.filter(function (it) { return Number(it.quantity || 0) <= 0; });
+    var shown = S.showOut ? S.inv : inStock;
+    var body = S.inv.length
+      ? (shown.length ? shown.map(invCard).join('')
+        : '<div class="card"><div class="empty">' + esc(T('Everything you keep is out of stock right now.')) + '</div></div>')
+      : '<div class="card"><div class="empty"><strong>' + esc(T('Nothing in the inventory yet')) + '</strong>' +
+        esc(T('Add the materials you keep at the clinic, then add or take out as you use them.')) + '</div></div>';
 
     main.innerHTML =
       '<div class="page-head"><div><h2>' + esc(T('Inventory')) + '</h2>' +
@@ -2630,9 +2648,25 @@
       '<div class="note-band" style="margin-bottom:14px">' +
       esc(isDoctor() ? T('You and your assistant both see this screen. Every change is kept in the history.')
         : T('Every change you make is kept, with your name on it.')) + '</div>' +
+      (outOfStock.length
+        ? '<button class="btn btn-ghost btn-block" type="button" id="showOutBtn" style="margin-bottom:14px">' +
+          esc(S.showOut
+            ? T('Hide what is out ({n})', { n: outOfStock.length })
+            : T('Show what is out ({n})', { n: outOfStock.length })) + '</button>'
+        : '') +
       body;
 
     if (canAdd) { $('addItemBtn').addEventListener('click', addItemSheet); }
+    var showOutBtn = $('showOutBtn');
+    if (showOutBtn) {
+      showOutBtn.addEventListener('click', function () { S.showOut = !S.showOut; render(); });
+    }
+    Array.prototype.forEach.call(main.querySelectorAll('[data-photo]'), function (b) {
+      b.addEventListener('click', function () {
+        var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-photo'); })[0];
+        if (it && urls[it.id]) { photoView(it, urls[it.id]); }
+      });
+    });
     Array.prototype.forEach.call(main.querySelectorAll('[data-move]'), function (b) {
       b.addEventListener('click', function () {
         var it = S.inv.filter(function (x) { return x.id === b.getAttribute('data-move'); })[0];
@@ -2681,6 +2715,24 @@
       }
     });
     window.TB_I18N.applyDom(form);
+  }
+
+  /* The label on a material is small on a phone. One tap opens it at full size. */
+  function photoView(item, url) {
+    var box = document.createElement('div');
+    box.className = 'photo-view';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', item.name);
+    box.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(item.name) + '">' +
+      '<div class="photo-view-cap">' + esc(item.name) + '</div>';
+    function close() {
+      box.remove();
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') { close(); } }
+    box.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(box);
   }
 
   function addItemSheet() {
@@ -2771,6 +2823,13 @@
       var btn = form.querySelector('[type="submit"]');
       var amount = Number(form.elements.amount.value || 0);
       if (!(amount > 0)) { form.querySelector('#sheetErr').textContent = T('Write an amount.'); return; }
+      var left = Number(item.quantity || 0);
+      if (!adding && amount > left) {
+        form.querySelector('#sheetErr').textContent = left <= 0
+          ? T('This item is out. Add to it first.')
+          : T('Only {n} left.', { n: hrs(left) });
+        return;
+      }
       btn.disabled = true;
       try {
         await api('rpc/tb_inv_move', {
