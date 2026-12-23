@@ -789,12 +789,13 @@
     document.documentElement.dir = lang() === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang();
     $('langBtn').textContent = lang() === 'ar' ? 'English' : 'العربية';
-    try {
-      var who = await call('whoami');
+    /* whoami, the device list and the queue do not depend on each other: they go out together
+       so a cold start costs one round trip instead of three. */
+    var whoP = call('whoami').then(function (who) {
       S.me = { name: who.name, role: who.role };
-    } catch (e) {
+    }).catch(function (e) {
       toast(e.message);
-    }
+    });
     var h = await idbGet('dir');
     if (h) {
       S.folderName = h.name;
@@ -803,9 +804,7 @@
         if (p === 'granted') { startWatch(); }
       } catch (e) {}
     }
-    /* The two reads do not need each other, so they run together: this is most of the wait
-       on a cold load. */
-    await Promise.all([loadDevices(), refreshAll()]);
+    await Promise.all([whoP, loadDevices(), refreshAll()]);
     render();
     if (S.refresh) { clearInterval(S.refresh); }
     S.refresh = setInterval(function () { refreshAll(); }, REFRESH_MS);
