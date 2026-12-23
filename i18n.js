@@ -92,6 +92,7 @@
     "Her cases in the clinic's own posts run from gum contouring before veneers to composite bonding in a single visit, and she photographs each stage so the patient can see what changed.": "حالاتها في منشورات العيادة تمتد من تشكيل اللثة قبل الفينير إلى الترميم التجميلي في زيارة واحدة، وتصوّر كل مرحلة ليرى المريض ما تغيّر.",
     "Periodontics": "علاج اللثة",
     "Whitening": "التبييض",
+    "Composite in one visit": "حشو ليزر تجميلي في جلسة واحدة",
     "Book with Dr. Ebtehal": "احجز مع د. ابتهال",
 
     /* ---------- why patients come back ---------- */
