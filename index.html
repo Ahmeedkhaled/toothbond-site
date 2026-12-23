@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 04:04 doctor -->
+<!-- build 2026-12-23 04:09 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -596,10 +596,11 @@ html[dir="rtl"] .work-band[data-ready] .band-track { animation-name: tbBandRtl; 
   background:
     linear-gradient(135deg, rgba(217, 185, 106, .42) 0%, rgba(230, 244, 240, .9) 45%, rgba(255, 255, 255, .9) 100%);
 }
-.work-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.work-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
 .work-frame img:not([data-loaded]) { opacity: 0; }  /* not display:none: a lazy image that is display:none never loads */
 .frame-placeholder {
   position: absolute;
+  z-index: 0;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
