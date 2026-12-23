@@ -59,6 +59,8 @@
     'Cancel': 'إلغاء',
     'Recent': 'آخر اللي اتحفظ',
     'Undo': 'رجّع',
+    'Undone.': 'رجعت للقايمة.',
+    'Undone. That folder will ask again.': 'رجعت للقايمة. الفولدر ده هيسأل تاني مش هيحفظ لوحده.',
     'Filed on': 'اتحفظت على',
     'visit': 'زيارة',
     'sent to': 'اتبعتت على',
@@ -412,8 +414,11 @@
     catch (e) { toast(e.message); }
   }
   async function undo(item) {
-    try { await call('undo', { xray_id: item.id }); await refreshAll(); }
-    catch (e) { toast(e.message); }
+    try {
+      var r = await call('undo', { xray_id: item.id });
+      toast(r && r.forgot_folder ? T('Undone. That folder will ask again.') : T('Undone.'));
+      await refreshAll();
+    } catch (e) { toast(e.message); }
   }
   async function newPatient(item, form) {
     var name = form.querySelector('[name=name]').value.trim();
