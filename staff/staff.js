@@ -640,10 +640,10 @@
       '<div class="when">' + esc(T('Received')) + ' ' + esc(ago(b.created_at)) + '</div></div>' + pill + '</div>' +
       '<div class="booking-meta">' +
       '<span>' + esc(T('Phone')) + ' <b><a class="num" href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></b></span>' +
-      '<span>' + esc(T('Needs')) + ' <b>' + esc(b.service ? T(b.service) : T('Check-up')) + '</b></span>' +
+      '<span>' + esc(T('Needs')) + ' <b>' + esc(svcLabel(b.service)) + '</b></span>' +
       '<span>' + esc(T('Wants')) + ' <b>' + esc(dayTxt) + '</b>' + (b.preferred_time ? ' · ' + esc(T(b.preferred_time)) : '') + '</span>' +
       '</div>' +
-      (b.booked_by_name ? '<div class="booking-by">' + esc(T('Booked by {name}', { name: b.booked_by_name })) + '</div>' : '') +
+      (b.booked_by_name ? '<div class="booking-by">' + esc(bookedByLabel(b)) + '</div>' : '') +
       (b.notes ? '<div class="booking-notes">' + esc(b.notes) + '</div>' : '') +
       '<div class="booking-actions">' +
       '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' +
@@ -667,7 +667,7 @@
         '<div class="agenda-time">' + esc(b.preferred_time ? T(b.preferred_time) : '') + '</div>' +
         '<div class="agenda-who"><div class="who-name">' + esc(b.patient_name) + '</div>' +
         '<div class="muted">' + (b.phone ? ltr(b.phone) : '') +
-        (b.service ? ' · ' + esc(T(b.service)) : '') +
+        (b.service ? ' · ' + esc(svcLabel(b.service)) : '') +
         (b.preferred_date !== today ? ' · ' + esc(dayLabel(b.preferred_date)) : '') + '</div></div>' +
         '<div class="agenda-actions"><span class="pill pill-' + esc(b.status) + '">' + esc(st) + '</span>' +
         (b.phone ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' : '') +
@@ -692,8 +692,21 @@
 
   /* ---------------- a booking that did not come from the website ---------------- */
   var SOURCE_LABEL = { website: 'Website', whatsapp: 'WhatsApp', phone: 'Phone call', walkin: 'Walk-in', instagram: 'Instagram' };
-  var SERVICES = ['Veneers', 'Composite bonding', 'Whitening', 'Implant', 'Gum treatment',
-    'Root canal or filling', 'Pediatric dentistry', 'Orthodontics', 'Not sure, I need a check-up'];
+  /* Treatments are stored as codes, never as the words on screen, so the same booking reads
+     correctly in Arabic and in English and counting by treatment does not split one into two. */
+  var SERVICES = {
+    veneers: 'Veneers', composite: 'Composite bonding', whitening: 'Whitening',
+    implant: 'Implant', gum: 'Gum treatment', root: 'Root canal or filling',
+    pediatric: 'Pediatric dentistry', ortho: 'Orthodontics',
+    checkup: 'Not sure, I need a check-up'
+  };
+  function svcLabel(code) { return code ? T(SERVICES[code] || code) : T('Check-up'); }
+  /* "من د. فلان": the person who booked it, with any Dr. prefix taken off so it is not doubled. */
+  function bookedByLabel(b) {
+    if (!b || !b.booked_by_name) { return ''; }
+    var n = String(b.booked_by_name).replace(/^(dr\.?|د\.?|دكتور|دكتورة)\s+/i, '').trim();
+    return T('Booked by Dr. {name}', { name: n });
+  }
 
   function newBookingSheet(opts) {
     opts = opts || {};
@@ -709,7 +722,7 @@
       '<label class="field"><span>' + esc(T('Phone')) + '</span>' +
       '<input name="phone" type="tel" maxlength="40" required></label>' +
       '<label class="field"><span>' + esc(T('What do they need?')) + '</span><select name="service">' +
-      SERVICES.map(function (x) { return '<option value="' + esc(x) + '">' + esc(T(x)) + '</option>'; }).join('') +
+      Object.keys(SERVICES).map(function (k) { return '<option value="' + esc(k) + '">' + esc(T(SERVICES[k])) + '</option>'; }).join('') +
       '</select></label>' +
       '<div class="field-row"><label class="field"><span>' + esc(T('Day they asked for')) + '</span>' +
       '<select name="preferred_date">' + dayOptions(today, 0, 90) + '</select></label>' +
@@ -788,9 +801,10 @@
     return '<div class="agenda-row">' +
       '<div class="agenda-time num">' + esc(time) + '</div>' +
       '<div class="agenda-who"><div class="who-name">' + esc(b.patient_name) + '</div>' +
-      '<div class="muted">' + esc(b.service ? T(b.service) : T('Check-up')) +
+      '<div class="muted">' + esc(svcLabel(b.service)) +
       (b.source && b.source !== 'website' ? ' · ' + esc(T(SOURCE_LABEL[b.source] || b.source)) : '') +
-      (b.status === 'new' ? ' · ' + esc(T('not confirmed yet')) : '') + '</div></div>' +
+      (b.status === 'new' ? ' · ' + esc(T('not confirmed yet')) : '') +
+      (b.booked_by_name ? ' · ' + esc(bookedByLabel(b)) : '') + '</div></div>' +
       actions + '</div>';
   }
 
@@ -981,7 +995,7 @@
       var st = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New') : b.status === 'confirmed' ? T('Confirmed')
         : b.status === 'no_show' ? T('Did not come') : T('Cancelled');
       return '<div class="day-item"><span>' + esc(b.preferred_date ? dayLabel(b.preferred_date) : (b.preferred_day_text || T('No day set'))) + '</span>' +
-        '<span class="muted">' + esc(b.service ? T(b.service) : '') + '</span><span>' + esc(st) + '</span></div>';
+        '<span class="muted">' + esc(b.service ? svcLabel(b.service) : '') + '</span><span>' + esc(st) + '</span></div>';
     }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No requests from this patient yet.')) + '</div>';
 
     main.innerHTML =

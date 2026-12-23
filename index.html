@@ -1572,15 +1572,15 @@ html[dir="rtl"] .nav-toggle { order: -1; }
           <label for="treatment">What do you need?</label>
           <select id="treatment" name="treatment" required>
             <option value="" disabled selected hidden>Choose a treatment</option>
-            <option>Veneers</option>
-            <option>Composite bonding</option>
-            <option>Whitening</option>
-            <option>Implant</option>
-            <option>Gum treatment</option>
-            <option>Root canal or filling</option>
-            <option>Pediatric dentistry</option>
-            <option>Orthodontics</option>
-            <option>Not sure, I need a check-up</option>
+            <option value="veneers">Veneers</option>
+            <option value="composite">Composite bonding</option>
+            <option value="whitening">Whitening</option>
+            <option value="implant">Implant</option>
+            <option value="gum">Gum treatment</option>
+            <option value="root">Root canal or filling</option>
+            <option value="pediatric">Pediatric dentistry</option>
+            <option value="ortho">Orthodontics</option>
+            <option value="checkup">Not sure, I need a check-up</option>
           </select>
           <p class="field-error" data-error-for="treatment"></p>
         </div>
@@ -1708,6 +1708,17 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   var T = function (t, v) { return window.TB_I18N.t(t, v); };
   var LOC = function () { return window.TB_I18N.lang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'; };
   var lastBooking = null;
+
+  /* A treatment is stored as a fixed code, never as the words on screen: the same booking
+     then reads correctly in Arabic and in English, and counting by treatment stops
+     splitting one treatment into two. */
+  var SERVICES = {
+    veneers: 'Veneers', composite: 'Composite bonding', whitening: 'Whitening',
+    implant: 'Implant', gum: 'Gum treatment', root: 'Root canal or filling',
+    pediatric: 'Pediatric dentistry', ortho: 'Orthodontics',
+    checkup: 'Not sure, I need a check-up'
+  };
+  var svcLabel = function (code) { return T(SERVICES[code] || code); };
 
   /* ---------- clinic bookings database ----------
      Every request is written to the clinic's booking inbox before WhatsApp opens,
@@ -2184,7 +2195,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
         '',
         T('Name') + ': ' + data.name,
         T('Phone') + ': ' + data.phone,
-        T('Treatment') + ': ' + T(data.treatment),
+        T('Treatment') + ': ' + svcLabel(data.treatment),
         T('Preferred day') + ': ' + data.day,
         T('Preferred time') + ': ' + T(data.time)
       ];
