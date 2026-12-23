@@ -1671,38 +1671,6 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjeXN3cGt5cWF5em5ta3Bhbm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NTYxNjAsImV4cCI6MjExMzUzMjE2MH0.ij66Y6xBQjv1yVRQN6VCDp9_b30daDbivF5hMpfgpq0'
   };
 
-  /* ---------- reviews ----------
-     Only quotes the doctor marked published, and only ones with the patient's
-     permission. If there are none, the section stays hidden and nothing moves. */
-  function initReviews() {
-    var section = document.getElementById('reviews');
-    var grid = document.getElementById('reviewGrid');
-    if (!section || !grid) { return; }
-    var dbUrl = section.getAttribute('data-db');
-    var dbKey = section.getAttribute('data-key');
-    fetch(dbUrl + '/rest/v1/tb_reviews?select=patient_name,quote,rating&published=is.true&consent=is.true&order=created_at.desc&limit=9', {
-      headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
-    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
-      if (!rows || !rows.length) { return; }
-      grid.innerHTML = rows.map(function (v) {
-        var stars = v.rating ? new Array(v.rating + 1).join('\u2605') : '';
-        return '<article class="review-card">' +
-          (stars ? '<div class="review-stars" aria-hidden="true">' + stars + '</div>' : '') +
-          '<p class="review-quote">' + escapeHtml(v.quote) + '</p>' +
-          '<div class="review-who">' + escapeHtml(v.patient_name) + '</div></article>';
-      }).join('');
-      section.hidden = false;
-      if (typeof initReveal === 'function') { initReveal(); }
-      window.TB_I18N.applyDom(section);
-    }).catch(function () {});
-  }
-
-  function escapeHtml(v) {
-    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
   function saveBooking(booking) {
     try {
       var payload = JSON.stringify({
@@ -2276,11 +2244,43 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     initReveal();
     initSignature();
     initBooking();
-    initReviews();
     initYear();
   });
 })();
 
+</script>
+<script>
+/* Reviews: only quotes the doctor published, and only ones with the patient's
+   permission. With none, the section stays hidden and the page does not move. */
+(function () {
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function run() {
+    var s = document.getElementById('reviews');
+    var grid = document.getElementById('reviewGrid');
+    if (!s || !grid) { return; }
+    var url = s.getAttribute('data-db');
+    var key = s.getAttribute('data-key');
+    if (!url || !key) { return; }
+    fetch(url + '/rest/v1/tb_reviews?select=patient_name,quote,rating&published=is.true&consent=is.true&order=created_at.desc&limit=9', {
+      headers: { apikey: key, Authorization: 'Bearer ' + key }
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      if (!rows || !rows.length) { return; }
+      grid.innerHTML = rows.map(function (v) {
+        var stars = v.rating ? new Array(Number(v.rating) + 1).join('\u2605') : '';
+        return '<article class="review-card">' +
+          (stars ? '<div class="review-stars" aria-hidden="true">' + stars + '</div>' : '') +
+          '<p class="review-quote">' + esc(v.quote) + '</p>' +
+          '<div class="review-who">' + esc(v.patient_name) + '</div></article>';
+      }).join('');
+      s.hidden = false;
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); } else { run(); }
+})();
 </script>
 </body>
 </html>
