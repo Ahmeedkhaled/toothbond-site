@@ -120,6 +120,7 @@
     "Implant": "زراعة",
     "e-max partial crowns": "تركيبات سيراميك e-max الجزئية",
     "Fiber-reinforced composite": "حشو ليزر مدعم بفايبر",
+    "Complete rehabilitation": "حالة إعادة تأهيل كامل",
     "Before / after": "قبل / بعد",
     "Indirect veneers after orthodontics": "فينير غير مباشر بعد تقويم الأسنان",
     "Gum contouring first, then guided preparation": "تشكيل اللثة أولًا ثم تحضير موجَّه",
