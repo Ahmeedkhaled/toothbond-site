@@ -158,7 +158,6 @@
     "Choose a treatment": "اختر العلاج",
     "Veneers": "فينير",
     "Composite bonding": "ترميم تجميلي",
-    "Implant": "زرعة",
     "Gum treatment": "علاج لثة",
     "Root canal or filling": "عصب أو حشو",
     "Not sure, I need a check-up": "لست متأكدًا، أريد فحصًا",
