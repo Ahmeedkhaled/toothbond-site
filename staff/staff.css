@@ -329,3 +329,9 @@ html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}
 .plan-main{flex:1 1 auto;min-width:0}
 .plan-price{font-weight:700;white-space:nowrap}
 .plan-total{display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-strong);font-size:1rem}
+
+/* Numbers, phone numbers and links inside Arabic text: one isolated left-to-right run,
+   so the digits never split and a +20 never lands on the wrong side. */
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+/* Money: isolated but keeps the page's own direction, so Arabic reads "6,000 ج.م". */
+.money { unicode-bidi: isolate; white-space: nowrap; }

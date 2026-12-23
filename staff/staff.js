@@ -86,11 +86,17 @@
     var days = Math.round(hrs / 24);
     return T(days === 1 ? '{n} day ago' : '{n} days ago', { n: days });
   }
+  /* The currency the clinic set, written the way the reader's language writes it:
+     EGP in English, ج.م in Arabic, so the amount reads "6,000 ج.م" and not "EGP 6,000". */
+  var AR_MONEY = { EGP: 'ج.م', USD: '$', EUR: '€', GBP: '£', SAR: 'ر.س', AED: 'د.إ' };
   function money(v) {
     var n = Number(v || 0);
     var cur = (S.settings && S.settings.currency) || 'EGP';
+    if (window.TB_I18N.lang() === 'ar') { cur = AR_MONEY[cur] || cur; }
     return (Math.round(n * 100) / 100).toLocaleString('en-GB') + ' ' + cur;
   }
+  /* A phone number or a link: its own left-to-right run, so Arabic around it cannot reorder it. */
+  function ltr(s) { return '<span class="ltr">' + esc(s) + '</span>'; }
   function monthEnd(m) {
     var b = m.split('-');
     var d = new Date(Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10), 0));
@@ -836,7 +842,7 @@
     return '<button class="pat-row" type="button" data-patient="' + esc(p.key) + '">' +
       '<span class="avatar">' + esc(initials(p.name || '?')) + '</span>' +
       '<span class="pat-main"><span class="who-name">' + esc(p.name || T('No name')) + '</span>' +
-      '<span class="muted">' + esc(p.phone || '') + '</span></span>' +
+      '<span class="muted">' + (p.phone ? ltr(p.phone) : '') + '</span></span>' +
       '<span class="pat-side"><span class="muted">' + esc(p.visits.length ? T('{n} visit(s)', { n: p.visits.length }) : T('no visits yet')) + '</span>' +
       (p.last ? '<span class="muted num">' + esc(dayLabel(p.last)) + '</span>' : '') + '</span>' +
       '</button>';
@@ -902,7 +908,7 @@
     var pays = p.payments.length ? p.payments.map(function (y) {
       return '<div class="day-item"><span>' + esc(dayLabel(y.paid_on)) + '</span>' +
         '<span class="muted">' + esc(y.note || '') + '</span>' +
-        '<span class="num">' + esc(money(y.amount)) + '</span></div>';
+        '<span class="money">' + esc(money(y.amount)) + '</span></div>';
     }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No payments recorded for this patient yet.')) + '</div>';
 
     var books = p.bookings.length ? p.bookings.map(function (b) {
@@ -1230,18 +1236,18 @@
         (l.done ? '&#10003;' : '') + '</button>' +
         '<div class="plan-main"><div class="who-name">' + esc(l.treatment) + '</div>' +
         '<div class="muted">' + [l.area, l.stage].filter(Boolean).map(esc).join(' · ') + (l.note ? (l.area || l.stage ? ' · ' : '') + esc(l.note) : '') + '</div></div>' +
-        '<div class="plan-price num">' + esc(money(l.price)) + '</div></div>';
+        '<div class="plan-price money">' + esc(money(l.price)) + '</div></div>';
     }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No treatments planned yet.')) + '</div>';
 
     return '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
       '<span>' + esc(T('Treatment plan')) + '</span>' +
       '<span style="display:flex;gap:6px">' +
       '<button class="btn btn-ghost btn-sm" type="button" id="patPlanAdd">' + esc(T('Add a line')) + '</button>' +
-      '<a class="btn btn-ghost btn-sm" href="plan.html?k=' + encodeURIComponent(got.key) + '" target="_blank" rel="noopener">' + esc(T('Print')) + '</a>' +
+      '<a class="btn btn-ghost btn-sm" href="plan.html?v=2&k=' + encodeURIComponent(got.key) + '" target="_blank" rel="noopener">' + esc(T('Print')) + '</a>' +
       '</span></div>' +
       '<div class="card">' + body +
       (lines.length ? '<div class="plan-total"><span>' + esc(T('Total')) + '</span>' +
-        '<b class="num">' + esc(money(total)) + '</b></div>' +
+        '<b class="money">' + esc(money(total)) + '</b></div>' +
         (doneTotal ? '<div class="muted" style="text-align:end">' + esc(T('{n} of it done', { n: money(doneTotal) })) + '</div>' : '') : '') +
       '</div>';
   }
@@ -1276,9 +1282,11 @@
       del.addEventListener('click', async function () {
         try {
           await api('tb_plan_lines?id=eq.' + line.id, { method: 'DELETE', prefer: 'return=minimal' });
+          /* Redraw the patient file first, then close the sheet: the page behind is already
+             showing the new list and total when the sheet goes, so nothing stale is left. */
+          await render();
           closeSheet();
           toast(T('Deleted.'));
-          await render();
         } catch (err) { toast(err.message); }
       });
     }
@@ -1304,9 +1312,11 @@
           await api('tb_plan_lines', { method: 'POST', prefer: 'return=minimal', body: body });
         }
         await api('tb_plans?id=eq.' + plan.id, { method: 'PATCH', prefer: 'return=minimal', body: { updated_at: new Date().toISOString() } });
+        /* Same order as delete: the file redraws with the new line, the new total and the
+           done split before the sheet closes, so a save never needs a reload. */
+        await render();
         closeSheet();
         toast(T('Saved.'));
-        await render();
       } catch (err) {
         btn.disabled = false;
         form.querySelector('#sheetErr').textContent = err.message;
@@ -1338,7 +1348,7 @@
     var b = S.bookings.filter(function (x) { return x.id === id; })[0];
     if (!b) { return; }
     var form = sheet(
-      '<h3>' + esc(T('Change the request')) + '</h3><p class="lede">' + esc(b.patient_name) + ' · ' + esc(T('Phone')) + ' ' + esc(b.phone) + '</p>' +
+      '<h3>' + esc(T('Change the request')) + '</h3><p class="lede">' + esc(b.patient_name) + ' · ' + esc(T('Phone')) + ' ' + ltr(b.phone) + '</p>' +
       '<div class="field-row"><label class="field"><span>' + esc(T('Preferred day')) + '</span>' +
       '<select name="day">' + dayOptions(b.preferred_date) + '</select></label>' +
       '<label class="field"><span>' + esc(T('Preferred time')) + '</span>' +
@@ -1606,7 +1616,7 @@
     var payCard = '<div class="card"><div class="pay-top"><span class="pk">' + esc(T('Patient payments this month')) +
       '</span><span class="pamt">' + esc(money(payTotal)) + '</span></div>' +
       (Object.keys(byDay).length ? Object.keys(byDay).sort().reverse().map(function (d) {
-        return '<div class="day-item"><span>' + esc(dayLabel(d)) + '</span><span class="num">' + esc(money(byDay[d])) + '</span></div>';
+        return '<div class="day-item"><span>' + esc(dayLabel(d)) + '</span><span class="money">' + esc(money(byDay[d])) + '</span></div>';
       }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No payments recorded this month yet.')) + '</div>') +
       '</div>';
     var workDays = (S.settings && S.settings.work_days) || [0, 1, 2, 3, 4];
@@ -2057,7 +2067,7 @@
       '<label class="field"><span>Outside doctor share (%)</span>' +
       '<input id="rPct" type="number" min="0" max="100" step="1" inputmode="decimal" value="' + esc(moneyRules().pct) + '"></label>' +
       '<label class="field"><span>Google review link</span>' +
-      '<input id="rReview" type="url" placeholder="https://g.page/r/…/review" value="' + esc((S.settings && S.settings.review_url) || '') + '"></label>' +
+      '<input id="rReview" type="url" dir="ltr" placeholder="https://g.page/r/…/review" value="' + esc((S.settings && S.settings.review_url) || '') + '"></label>' +
       '<p class="muted" style="margin:-4px 0 14px">These numbers are the only place the pay figures live. Nothing is deducted automatically: the month view reports the hours, and you add or deduct money yourself.</p>' +
       '<button class="btn btn-ghost btn-block" type="button" id="saveRulesBtn">Save clinic rules</button></div>';
 
@@ -2438,7 +2448,7 @@
       return '<div class="today-row"><div><div class="who-name">' + esc(r.patient_name) + '</div>' +
         '<div class="muted">' + (r.note ? esc(r.note) + ' · ' : '') + '<span class="num">' + esc(when) + '</span>' +
         (r.actor_name ? ' · ' + esc(r.actor_name) : '') + '</div></div>' +
-        '<div style="display:flex;align-items:center;gap:8px"><b class="num">' + esc(money(r.amount)) + '</b>' +
+        '<div style="display:flex;align-items:center;gap:8px"><b class="money">' + esc(money(r.amount)) + '</b>' +
         (isDoctor() ? '<button class="icon-x" type="button" data-delpay="' + esc(r.id) + '" aria-label="' + esc(T('Delete')) + '">&times;</button>' : '') +
         '</div></div>';
     }).join('') : '<div class="empty" style="padding:16px">' + esc(T('No payments recorded for this day yet.')) + '</div>';
@@ -2771,7 +2781,7 @@
       var t = extTotals(days, mats);
       var matRows = mats.length ? mats.slice(0, 6).map(function (m) {
         return '<div class="day-item"><span>' + esc(m.name) + '</span><span class="muted num">' +
-          esc(hrs(m.quantity)) + ' × ' + esc(money(m.price)) + '</span><span class="num">' + esc(money(m.total)) + '</span></div>';
+          esc(hrs(m.quantity)) + ' × <span class="money">' + esc(money(m.price)) + '</span></span><span class="money">' + esc(money(m.total)) + '</span></div>';
       }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No materials charged this month.')) + '</div>';
       return '<article class="card">' +
         '<div class="staff-head"><div style="display:flex;gap:10px;align-items:center">' +
@@ -3004,8 +3014,8 @@
       var d = new Date(m.created_at);
       var when = d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
       return '<div class="day-item"><span>' + esc(m.name) + '<div class="muted" style="font-size:.76rem"><span class="num">' + esc(when) + '</span></div></span>' +
-        '<span class="muted num">' + esc(hrs(m.quantity)) + ' × ' + esc(money(m.price)) + '</span>' +
-        '<span class="num">' + esc(money(m.total)) + '</span></div>';
+        '<span class="muted num">' + esc(hrs(m.quantity)) + ' × <span class="money">' + esc(money(m.price)) + '</span></span>' +
+        '<span class="money">' + esc(money(m.total)) + '</span></div>';
     }).join('') : '<div class="empty" style="padding:18px">' + esc(T('No materials charged this month.')) + '</div>';
 
     main.innerHTML =
@@ -3184,7 +3194,7 @@
         $('appView').hidden = true;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign in';
+        btn.textContent = T('Sign in');
       }
     });
     $('signOutBtn').addEventListener('click', function () { signOut(); });

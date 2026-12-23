@@ -495,7 +495,7 @@
     if (sug.length) {
       html += '<div class="chips">' + sug.map(function (p, i) {
         return '<button class="chip" type="button" data-assign="' + esc(x.id) + '" data-rec="' + esc(p.record_id) + '" data-name="' + esc(p.name) + '" data-idx="' + i + '">' +
-          esc(p.name) + (p.phone ? ' · ' + esc(p.phone) : '') + '</button>';
+          esc(p.name) + (p.phone ? ' · <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + esc(p.phone) + '</span>' : '') + '</button>';
       }).join('') + '</div>';
     }
 
