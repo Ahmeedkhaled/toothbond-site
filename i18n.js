@@ -577,6 +577,7 @@
     "Added by hand": "مضاف يدويًا",
     "Deducted by hand": "مخصوم يدويًا",
     "Net this month": "الصافي هذا الشهر",
+    "The month came to {n}; pay stops at zero": "حساب الشهر طلع {n}؛ والدفع بيقف عند صفر",
     "Nothing added or deducted by hand yet.": "لا إضافات ولا خصومات يدوية بعد.",
     "Salary": "الراتب",
     "how this number was reached": "إزاي الرقم ده اتحسب",

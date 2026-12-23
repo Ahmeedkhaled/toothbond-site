@@ -2174,10 +2174,13 @@
       if (a.kind === 'add') { adds += Number(a.amount || 0); } else { deducts += Number(a.amount || 0); }
       entries.push(a);
     });
-    var net = Math.round((R.base + adds - deducts) * 100) / 100;
+    var raw = Math.round((R.base + adds - deducts) * 100) / 100;
+    /* Pay never goes below zero: the month is shown as owed at 0 and the
+       arithmetic still says what it came to. Easy to change here if he prefers. */
+    var net = Math.max(0, raw);
     return {
       hours: hours, open: w.open, lateH: w.lateH, earlyH: w.earlyH, dayHours: dayHours,
-      adds: adds, deducts: deducts, net: net, base: R.base, entries: entries
+      adds: adds, deducts: deducts, net: net, raw: raw, base: R.base, entries: entries
     };
   }
 
@@ -2210,6 +2213,9 @@
     if (sum.adds) { lines += payRow(T('Added by hand'), '+ ' + money(sum.adds)); }
     if (sum.deducts) { lines += payRow(T('Deducted by hand'), '− ' + money(sum.deducts)); }
     lines += payRow(T('Net this month'), money(sum.net), 'is-total');
+    if (sum.raw < 0) {
+      lines += payRow(T('The month came to {n}; pay stops at zero', { n: money(sum.raw) }), money(0));
+    }
 
     var hist = (S.adj || []).filter(function (a) { return a.user_id === person.id; });
     var histHtml = hist.length ? hist.map(function (a) {
