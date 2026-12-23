@@ -524,6 +524,7 @@
     "Next week": "الأسبوع الجاي",
     "Moved a week.": "اتأجل أسبوع.",
     "Patients": "المرضى",
+    "X-rays": "الأشعة",
     "Every visit, payment and request for the same person, in one file.": "كل زيارة ودفعة وطلب لنفس الشخص، في ملف واحد.",
     "{n} patients": "{n} مريض",
     "{n} patients found": "اتلقى {n} مريض",

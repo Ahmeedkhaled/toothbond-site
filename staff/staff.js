@@ -385,6 +385,7 @@
       }
       if (isAssistant()) {
         tabs.push({ id: 'inventory', label: 'Inventory', icon: 'box' });
+        tabs.push({ id: 'xrays', label: 'X-rays', icon: 'folder', href: 'xrays/' });
       }
       if (isDoctor()) {
         tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
@@ -396,11 +397,17 @@
     bar.classList.toggle('is-many', tabs.length > 5);
     document.body.classList.toggle('many-tabs', tabs.length > 5);
     bar.innerHTML = tabs.map(function (t) {
-      return '<button class="tab' + (S.tab === t.id ? ' is-on' : '') + '" type="button" data-tab="' + t.id + '">' +
+      var cls = 'tab' + (S.tab === t.id ? ' is-on' : '');
+      if (t.href) {
+        return '<a class="' + cls + '" href="' + esc(t.href) + '" style="text-decoration:none;color:inherit">' +
+          ICONS[t.icon] + '<span>' + t.label + '</span></a>';
+      }
+      return '<button class="' + cls + '" type="button" data-tab="' + t.id + '">' +
         ICONS[t.icon] + '<span>' + t.label + '</span></button>';
     }).join('');
     Array.prototype.forEach.call(bar.querySelectorAll('.tab'), function (b) {
       b.addEventListener('click', function () {
+        if (b.tagName === 'A') { return; }
         S.tab = b.getAttribute('data-tab');
         S.editing = null;
         renderTabs();
@@ -2517,7 +2524,7 @@
     main.insertAdjacentHTML('afterbegin',
       '<div class="chips" style="margin-bottom:6px">' + chips.map(function (c) {
         return '<button class="chip' + (which === c[0] ? ' is-on' : '') + '" type="button" data-admin="' + c[0] + '">' + esc(c[1]) + '</button>';
-      }).join('') + '</div>');
+      }).join('') + '<a class="chip" href="xrays/" style="text-decoration:none">' + esc(T('X-rays')) + '</a></div>');
     Array.prototype.forEach.call(main.querySelectorAll('[data-admin]'), function (b) {
       b.addEventListener('click', function () {
         S.admin = b.getAttribute('data-admin');
