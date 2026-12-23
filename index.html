@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 04:13 doctor -->
+<!-- build 2026-12-23 04:20 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -1727,6 +1727,10 @@ html[dir="rtl"] .nav-toggle { order: -1; }
       copy.setAttribute('aria-hidden', 'true');
       Array.prototype.forEach.call(copy.querySelectorAll('img'), function (img) {
         img.setAttribute('alt', '');
+        /* a cloned <img> starts its own fetch at once, so the copy waits without a
+           src until the section is near; otherwise every case photo loads up front */
+        img.setAttribute('data-src', img.getAttribute('src'));
+        img.removeAttribute('src');
       });
       track.appendChild(copy);
     });
@@ -1743,9 +1747,12 @@ html[dir="rtl"] .nav-toggle { order: -1; }
        reaches them, and keep the first load of the page free of them. */
     var force = function () {
       Array.prototype.forEach.call(track.querySelectorAll('img'), function (img) {
-        if (img.getAttribute('loading') === 'lazy') {
-          img.removeAttribute('loading');
-          img.src = img.getAttribute('src');
+        var real = img.getAttribute('data-src') || img.getAttribute('src');
+        if (!real) { return; }
+        img.removeAttribute('loading');
+        if (!img.complete || img.naturalWidth === 0) {
+          img.removeAttribute('data-src');
+          img.setAttribute('src', real);
         }
       });
     };
