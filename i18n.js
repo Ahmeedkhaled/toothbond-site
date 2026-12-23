@@ -118,6 +118,7 @@
     "Cases from the clinic.": "حالات من العيادة.",
     "The clinic photographs each case before and after treatment. New ones are added here as they finish.": "تصوّر العيادة كل حالة قبل العلاج وبعده. تُضاف حالات جديدة هنا حالما تنتهي.",
     "Implant": "زراعة",
+    "e-max partial crowns": "تركيبات سيراميك e-max الجزئية",
     "Before / after": "قبل / بعد",
     "Indirect veneers after orthodontics": "فينير غير مباشر بعد تقويم الأسنان",
     "Gum contouring first, then guided preparation": "تشكيل اللثة أولًا ثم تحضير موجَّه",
