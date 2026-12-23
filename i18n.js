@@ -103,6 +103,8 @@
     "Use at least 8 characters.": "استخدم ٨ حروف على الأقل.",
     "at least 8 characters": "٨ حروف على الأقل",
     "Email": "الإيميل",
+    "This is a placeholder address that receives no mail, so a password reset link cannot reach it. A real address has to be added before that works.": "ده عنوان مبدئي مش بيوصله إيميل، فلينك تعيين كلمة السر مش هيوصله. لازم يتضاف إيميل حقيقي قبل ما ده يشتغل.",
+    "No email on this account, so a password reset link cannot reach it.": "مفيش إيميل على الحساب ده، فلينك تعيين كلمة السر مش هيوصله.",
     "none on file": "مفيش إيميل مسجل",
     "Sign out everywhere": "اطلع من كل الأجهزة",
     "See the picture": "شوف الصورة",

@@ -2094,6 +2094,7 @@
       '<button class="btn btn-primary btn-sm" type="button" id="addStaffBtn">Add person</button></div>' +
       S.staff.map(function (s) {
         var mail = S.emails && S.emails[s.id] ? S.emails[s.id] : '';
+        var placeholder = /@staff\.toothbond\.clinic$/i.test(mail);
         var facts = '<span>' + esc(T('Login')) + ' <b>' + esc(s.username) + '</b></span>' +
           '<span>' + esc(T('Email')) + ' <b>' + (mail ? ltr(mail) : esc(T('none on file'))) + '</b></span>' +
           '<span>' + esc(T('Shift')) + ' <b>' + esc(String(s.shift_start).slice(0, 5)) + '</b></span>' +
@@ -2113,6 +2114,9 @@
           '<div class="muted">' + esc(s.role === 'doctor' ? T('Doctor · full access') : s.role === 'reception' ? T('Reception · bookings only') : s.role === 'external' ? T('External doctor · own cases and materials only') : T('Assistant')) +
           (s.is_active ? '' : ' · ' + esc(T('removed, cannot sign in'))) + '</div></div></div></div>' +
           '<div class="staff-facts">' + facts + '</div>' +
+          ((placeholder || !mail) ? '<div class="staff-note">' + esc(placeholder
+            ? T('This is a placeholder address that receives no mail, so a password reset link cannot reach it. A real address has to be added before that works.')
+            : T('No email on this account, so a password reset link cannot reach it.')) + '</div>' : '') +
           '<div class="staff-actions">' + actions + '</div></article>';
       }).join('') +
       '<div class="section-title">Clinic rules</div>' +
@@ -3350,7 +3354,7 @@
         btn.disabled = false;
         var msg = err.message || '';
         form.querySelector('#sheetErr').textContent =
-          /invalid|credentials/i.test(msg) ? T('That is not your current password.') : msg;
+          /invalid|credentials|wrong login/i.test(msg) ? T('That is not your current password.') : msg;
       }
     });
   }
