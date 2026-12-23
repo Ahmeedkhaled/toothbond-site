@@ -1478,7 +1478,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   </section>
 
   <!-- Reviews (only shown when the clinic has published real quotes) -->
-  <section class="section section-tint" id="reviews" hidden>
+  <section class="section section-tint" id="reviews" hidden data-db="https://lcyswpkyqayznmkpanoi.supabase.co" data-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjeXN3cGt5cWF5em5ta3Bhbm9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NTYxNjAsImV4cCI6MjExMzUzMjE2MH0.ij66Y6xBQjv1yVRQN6VCDp9_b30daDbivF5hMpfgpq0">
     <div class="wrap">
       <div class="section-head reveal">
         <p class="eyebrow">Reviews</p>
@@ -1678,8 +1678,10 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     var section = document.getElementById('reviews');
     var grid = document.getElementById('reviewGrid');
     if (!section || !grid) { return; }
-    fetch(CLINIC_DB.url + '/rest/v1/tb_reviews?select=patient_name,quote,rating&published=is.true&consent=is.true&order=created_at.desc&limit=9', {
-      headers: { apikey: CLINIC_DB.key, Authorization: 'Bearer ' + CLINIC_DB.key }
+    var dbUrl = section.getAttribute('data-db');
+    var dbKey = section.getAttribute('data-key');
+    fetch(dbUrl + '/rest/v1/tb_reviews?select=patient_name,quote,rating&published=is.true&consent=is.true&order=created_at.desc&limit=9', {
+      headers: { apikey: dbKey, Authorization: 'Bearer ' + dbKey }
     }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
       if (!rows || !rows.length) { return; }
       grid.innerHTML = rows.map(function (v) {
