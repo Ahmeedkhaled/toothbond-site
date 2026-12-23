@@ -44,7 +44,7 @@
 
     /* ---------- services ---------- */
     "What we do": "ما نقدّمه",
-    "Nine treatments, done properly, in one clinic.": "تسعة علاجات، تُنفَّذ باتقان، في عيادة واحدة.",
+    "Nine treatments, done properly, in one clinic.": "تسعة علاجات، تُنفَّذ بإتقان، في عيادة واحدة.",
     "When most of the mouth needs work, it is planned as one case and staged in the right order, rather than tooth by tooth.": "حين يحتاج معظم الفم إلى علاج، تُخطَّط الحالة كحالة واحدة وتُنفَّذ بالترتيب الصحيح، لا سنًّا بسنّ.",
     "One plan for the whole mouth": "خطة واحدة للفم بالكامل",
     "Staged in the order that protects the teeth": "مُرحَّلة بالترتيب الذي يحمي الأسنان",
@@ -77,7 +77,7 @@
     "Maintenance appointments": "مواعيد متابعة دورية",
     "Root canals and restorations": "علاج العصب والحشوات",
     "Pediatric dentistry": "طب أسنان الأطفال",
-    "First visits and treatment for children, at their pace. We explain before anything is done, and keep the visit short enough that they come back without fear.": "الزيارات الأولى وعلاج الأطفال، على وتيرتهم. نشرح قبل أن نعمل أي شيء، ونُبقي الزيارة قصيرة بما يكفي ليعودوا بلا خوف.",
+    "First visits and treatment for children, at their pace. We explain before anything is done, and keep the visit short enough that they come back without fear.": "الزيارات الأولى وعلاج الأطفال، على وتيرتهم. نشرح كل خطوة قبل أن نبدأ، ونُبقي الزيارة قصيرة بما يكفي ليعودوا بلا خوف.",
     "A parent in the room": "أحد الوالدين مع الطفل في الغرفة",
     "Sealants and fluoride to prevent decay": "حشوات وقائية وفلوريد لمنع التسوس",
     "Early check on habits and alignment": "فحص مبكر للعادات وترتيب الأسنان",
