@@ -304,3 +304,16 @@ html[dir="rtl"] .calc-row, html[dir="rtl"] .hist-row, html[dir="rtl"] .pay-sub{t
 .agenda-actions .btn{flex:1 1 auto}
 .pill-no_show{background:#eef0f3;color:var(--slate)}
 html[dir="rtl"] .agenda-row, html[dir="rtl"] .agenda-who{text-align:right}
+
+/* ---------- patients ---------- */
+.pat-list{padding:6px 14px}
+.pat-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);
+  padding:11px 0;text-align:start;font:inherit;color:inherit;cursor:pointer}
+.pat-row:last-child{border-bottom:0}
+.pat-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.pat-side{display:flex;flex-direction:column;align-items:flex-end;text-align:end;font-size:.78rem;gap:2px}
+.pat-facts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.83rem;color:var(--slate)}
+.pat-facts b{color:var(--ink);font-weight:600}
+.pat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pat-actions .btn{flex:1 1 auto}
+html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}

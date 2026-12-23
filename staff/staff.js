@@ -30,6 +30,9 @@
     archAll: false,
     loading: false,
     adj: [],
+    patients: [],
+    patient: null,
+    patQuery: '',
     inv: [],
     payDay: '',
     extStaff: [],
@@ -203,7 +206,7 @@
     RT.pending = setTimeout(function () {
       RT.pending = null;
       if (document.querySelector('dialog[open]')) { return; }
-      if (['bookings', 'agenda', 'day', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
+      if (['bookings', 'agenda', 'patients', 'day', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
     }, 350);
   }
 
@@ -373,7 +376,8 @@
         { id: 'extmat', label: 'Materials', icon: 'box' }];
     } else {
       tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' },
-        { id: 'agenda', label: 'Today', icon: 'day' }];
+        { id: 'agenda', label: 'Today', icon: 'day' },
+        { id: 'patients', label: 'Patients', icon: 'team' }];
       if (!isReception()) {
         tabs.push({ id: 'day', label: 'My day', icon: 'day' });
         tabs.push({ id: 'month', label: 'Month', icon: 'money' });
@@ -425,6 +429,7 @@
         /* handled above */
       } else if (S.tab === 'bookings') { await viewBookings(main); }
       else if (S.tab === 'agenda') { await viewAgenda(main); }
+      else if (S.tab === 'patients') { await viewPatients(main); }
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
       else if (S.tab === 'records' && isDoctor()) { await viewRecords(main); }
@@ -767,6 +772,159 @@
     });
     Array.prototype.forEach.call(main.querySelectorAll('[data-confirm]'), function (btn) {
       btn.addEventListener('click', function () { confirmSheet(btn.getAttribute('data-confirm')); });
+    });
+  }
+
+  /* ---------------- patients: one file per person ---------------- */
+  function phoneKey(p) {
+    var d = String(p || '').replace(/[^\d]/g, '');
+    if (d.length > 10) { d = d.slice(-10); }
+    return d;
+  }
+
+  async function loadPatients() {
+    var recs = (await api('tb_records?select=*&order=visit_date.desc&limit=500')) || [];
+    var books = (await api('tb_bookings?select=*&order=created_at.desc&limit=200')) || [];
+    var pays = (await api('tb_payments?select=*&order=paid_on.desc&limit=500')) || [];
+    var by = {};
+    function slot(name, phone) {
+      var k = phoneKey(phone) || ('n:' + String(name || '').trim().toLowerCase());
+      if (!by[k]) { by[k] = { key: k, name: name || '', phone: phone || '', visits: [], bookings: [], payments: [] }; }
+      var p = by[k];
+      if (name && (!p.name || String(name).length > String(p.name).length)) { p.name = name; }
+      if (phone && !p.phone) { p.phone = phone; }
+      return p;
+    }
+    recs.forEach(function (r) { slot(r.patient_name, r.phone).visits.push(r); });
+    books.forEach(function (b) { slot(b.patient_name, b.phone).bookings.push(b); });
+    pays.forEach(function (y) {
+      var k = phoneKey(y.phone);
+      if (k && by[k]) { by[k].payments.push(y); return; }
+      var name = String(y.patient_name || '').trim().toLowerCase();
+      var hit = Object.keys(by).filter(function (x) { return String(by[x].name).trim().toLowerCase() === name; })[0];
+      if (hit) { by[hit].payments.push(y); }
+    });
+    var list = Object.keys(by).map(function (k) {
+      var p = by[k];
+      var last = p.visits.length ? p.visits[0].visit_date : (p.bookings.length ? p.bookings[0].preferred_date : null);
+      p.last = last;
+      p.paid = p.payments.reduce(function (a, y) { return a + Number(y.amount || 0); }, 0);
+      return p;
+    });
+    list.sort(function (a, b) { return String(b.last || '').localeCompare(String(a.last || '')); });
+    return list;
+  }
+
+  function patientRow(p) {
+    return '<button class="pat-row" type="button" data-patient="' + esc(p.key) + '">' +
+      '<span class="avatar">' + esc(initials(p.name || '?')) + '</span>' +
+      '<span class="pat-main"><span class="who-name">' + esc(p.name || T('No name')) + '</span>' +
+      '<span class="muted">' + esc(p.phone || '') + '</span></span>' +
+      '<span class="pat-side"><span class="muted">' + esc(p.visits.length ? T('{n} visit(s)', { n: p.visits.length }) : T('no visits yet')) + '</span>' +
+      (p.last ? '<span class="muted num">' + esc(dayLabel(p.last)) + '</span>' : '') + '</span>' +
+      '</button>';
+  }
+
+  async function viewPatients(main) {
+    var list = await loadPatients();
+    S.patients = list;
+    if (S.patient) {
+      var p = list.filter(function (x) { return x.key === S.patient; })[0];
+      if (p) { renderPatient(main, p); return; }
+      S.patient = null;
+    }
+    var q = String(S.patQuery || '').trim().toLowerCase();
+    var digits = q.replace(/[^\d]/g, '');
+    var shown = q ? list.filter(function (p) {
+      return String(p.name).toLowerCase().indexOf(q) >= 0 ||
+        (digits.length >= 3 && phoneKey(p.phone).indexOf(digits) >= 0);
+    }) : list;
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Patients')) + '</h2>' +
+      '<div class="page-sub">' + esc(T('Every visit, payment and request for the same person, in one file.')) + '</div></div></div>' +
+      '<div class="card card-tight"><input id="patSearch" type="search" value="' + esc(S.patQuery || '') +
+      '" placeholder="' + esc(T('Search by name or phone')) + '" autocomplete="off"></div>' +
+      '<div class="section-title">' + esc(q ? T('{n} patients found', { n: shown.length }) : T('{n} patients', { n: shown.length })) + '</div>' +
+      (shown.length ? '<div class="card pat-list">' + shown.map(patientRow).join('') + '</div>'
+        : '<div class="card"><div class="empty">' + esc(T('No patient matches that name or number.')) + '</div></div>');
+
+    var box = main.querySelector('#patSearch');
+    box.addEventListener('input', function () {
+      S.patQuery = box.value;
+      var pos = box.selectionStart;
+      viewPatients(main).then(function () {
+        var again = main.querySelector('#patSearch');
+        if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-patient]'), function (b) {
+      b.addEventListener('click', function () {
+        S.patient = b.getAttribute('data-patient');
+        render();
+      });
+    });
+  }
+
+  function renderPatient(main, p) {
+    var wa = p.phone ? waLink(p.phone, 'Hello ' + p.name + ', this is Tooth Bond clinic.') : null;
+    var visits = p.visits.length ? p.visits.map(function (r) {
+      return '<button class="day-line" type="button" data-openvisit="' + esc(r.id) + '">' +
+        '<span class="who-name">' + esc(dayLabel(r.visit_date)) + '</span>' +
+        '<span class="muted">' + esc(r.case_title || T('Case')) + '</span>' +
+        '<span class="pill pill-present">' + esc(T('Open')) + '</span></button>';
+    }).join('') : '<div class="empty" style="padding:16px">' + esc(T('No visits recorded yet.')) + '</div>';
+
+    var pays = p.payments.length ? p.payments.map(function (y) {
+      return '<div class="day-item"><span>' + esc(dayLabel(y.paid_on)) + '</span>' +
+        '<span class="muted">' + esc(y.note || '') + '</span>' +
+        '<span class="num">' + esc(money(y.amount)) + '</span></div>';
+    }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No payments recorded for this patient yet.')) + '</div>';
+
+    var books = p.bookings.length ? p.bookings.map(function (b) {
+      var st = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New') : b.status === 'confirmed' ? T('Confirmed')
+        : b.status === 'no_show' ? T('Did not come') : T('Cancelled');
+      return '<div class="day-item"><span>' + esc(b.preferred_date ? dayLabel(b.preferred_date) : (b.preferred_day_text || T('No day set'))) + '</span>' +
+        '<span class="muted">' + esc(b.service ? T(b.service) : '') + '</span><span>' + esc(st) + '</span></div>';
+    }).join('') : '<div class="muted" style="padding:8px 0">' + esc(T('No requests from this patient yet.')) + '</div>';
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(p.name || T('No name')) + '</h2>' +
+      '<div class="page-sub num">' + esc(p.phone || '') + '</div></div>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="patBack">&larr; ' + esc(T('All patients')) + '</button></div>' +
+      '<div class="card">' +
+      '<div class="pat-facts">' +
+      '<span>' + esc(T('Visits')) + ' <b>' + esc(p.visits.length) + '</b></span>' +
+      '<span>' + esc(T('Paid in total')) + ' <b>' + esc(money(p.paid)) + '</b></span>' +
+      (p.last ? '<span>' + esc(T('Last visit')) + ' <b>' + esc(dayLabel(p.last)) + '</b></span>' : '') +
+      '</div>' +
+      '<div class="pat-actions">' +
+      (p.phone ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(p.phone) + '">' + esc(T('Call')) + '</a>' : '') +
+      (wa ? '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' : '') +
+      '<button class="btn btn-primary btn-sm" type="button" id="patAddVisit">' + esc(T('Add a case')) + '</button>' +
+      '</div></div>' +
+      '<div class="section-title">' + esc(T('Visits')) + '</div>' +
+      '<div class="card">' + visits + '</div>' +
+      '<div class="section-title">' + esc(T('Payments')) + '</div>' +
+      '<div class="card">' + pays +
+      (isDoctor() || isAssistant() ? '<button class="btn btn-ghost btn-block" type="button" id="patPay" style="margin-top:10px">' +
+        esc(T('Record a payment')) + '</button>' : '') + '</div>' +
+      '<div class="section-title">' + esc(T('Requests')) + '</div>' +
+      '<div class="card">' + books + '</div>';
+
+    main.querySelector('#patBack').addEventListener('click', function () {
+      S.patient = null;
+      render();
+    });
+    main.querySelector('#patAddVisit').addEventListener('click', function () {
+      recordSheet(null, { patient_name: p.name, phone: p.phone });
+    });
+    var payBtn = main.querySelector('#patPay');
+    if (payBtn) {
+      payBtn.addEventListener('click', function () { paymentSheet(todayISO(), p); });
+    }
+    Array.prototype.forEach.call(main.querySelectorAll('[data-openvisit]'), function (b) {
+      b.addEventListener('click', function () { recordSheet(b.getAttribute('data-openvisit'), null); });
     });
   }
 
@@ -1914,12 +2072,14 @@
     });
   }
 
-  function paymentSheet(dateISO) {
+  function paymentSheet(dateISO, patient) {
     var day = dateISO || todayISO();
+    patient = patient || null;
     var form = sheet(
       '<h3>' + esc(T('Record a payment')) + '</h3>' +
       '<p class="lede">' + esc(dayLabel(day)) + ' · ' + esc(T('what the patient paid')) + '</p>' +
-      '<label class="field"><span>' + esc(T('Patient name')) + '</span><input name="patient_name" type="text" maxlength="120" required></label>' +
+      '<label class="field"><span>' + esc(T('Patient name')) + '</span><input name="patient_name" type="text" maxlength="120" value="' +
+        esc(patient ? patient.name : '') + '" required></label>' +
       '<label class="field"><span>' + esc(T('Amount')) + '</span>' +
       '<input name="amount" type="number" min="1" step="1" inputmode="decimal" required></label>' +
       '<label class="field"><span>' + esc(T('Note')) + '</span><input name="note" type="text" maxlength="300" placeholder="' + esc(T('Deposit, remaining balance…')) + '"></label>' +
@@ -1941,6 +2101,7 @@
           method: 'POST', prefer: 'return=minimal',
           body: {
             patient_name: name, amount: amount, paid_on: day,
+            phone: (patient && patient.phone) ? patient.phone : null,
             note: form.elements.note.value.trim() || null,
             created_by: S.me.id, actor_name: S.me.full_name
           }
