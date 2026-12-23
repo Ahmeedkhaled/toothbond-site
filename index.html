@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 04:09 doctor -->
+<!-- build 2026-12-23 04:13 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -1737,6 +1737,28 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     };
     setSpeed();
     band.setAttribute('data-ready', '1');
+    /* The band is a long strip: an image that only starts loading as it slides
+       into view would show an empty frame for a moment. Start them all once the
+       section is within about a screen and a half, so they are ready before he
+       reaches them, and keep the first load of the page free of them. */
+    var force = function () {
+      Array.prototype.forEach.call(track.querySelectorAll('img'), function (img) {
+        if (img.getAttribute('loading') === 'lazy') {
+          img.removeAttribute('loading');
+          img.src = img.getAttribute('src');
+        }
+      });
+    };
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { force(); io.disconnect(); }
+        });
+      }, { rootMargin: '1500px 0px' });
+      io.observe(band);
+    } else {
+      force();
+    }
     window.addEventListener('load', setSpeed);
     if (document.fonts && document.fonts.ready) { document.fonts.ready.then(setSpeed); }
   }
