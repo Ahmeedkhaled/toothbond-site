@@ -2457,6 +2457,9 @@
       }
       if (r.left_at) {
         var lm = parts(r.left_at).minutes;
+        /* A leaving stamp after midnight is the same shift, not seventeen hours early:
+           if it reads earlier on the clock than the arrival, it is the next day. */
+        if (r.arrived_at && lm < parts(r.arrived_at).minutes) { lm += 1440; }
         if (lm < end) { earlyH += (end - lm) / 60; }
       }
     });
