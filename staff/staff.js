@@ -2381,7 +2381,9 @@
           await api('tb_plan_lines?plan_id=eq.' + planGot.plan.id, { method: 'DELETE', prefer: 'return=minimal' });
           await api('tb_plans?id=eq.' + planGot.plan.id, { method: 'DELETE', prefer: 'return=minimal' });
         }
-        await audit('delete', 'patient', key, (p.name || '') + ' · ' + (p.phone || '') + ' · ' +
+        /* A patient has no row of its own, so the history keeps the name and number in the
+           detail rather than an id that does not exist. */
+        await audit('delete', 'patient', null, (p.name || '') + ' · ' + (p.phone || '') + ' · ' +
           (p.visits || []).length + ' visits, ' + (p.payments || []).length + ' payments, ' + money(paid));
       }
     });
