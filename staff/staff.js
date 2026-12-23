@@ -383,7 +383,7 @@
         tabs.push({ id: 'day', label: 'My day', icon: 'day' });
         tabs.push({ id: 'month', label: 'Month', icon: 'money' });
       }
-      if (isDoctor() || isAssistant()) {
+      if (isAssistant()) {
         tabs.push({ id: 'inventory', label: 'Inventory', icon: 'box' });
       }
       if (isDoctor()) {

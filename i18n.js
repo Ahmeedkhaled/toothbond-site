@@ -487,6 +487,7 @@
     "Requests": "الطلبات",
     "Open": "فتح",
     "Add a booking": "إضافة حجز",
+    "Every request lands here: the website, WhatsApp, the phone, or someone at the desk.": "كل طلب بيوصل هنا: من الموقع، أو واتساب، أو التليفون، أو حد على الاستقبال.",
     "A request that came by phone, on WhatsApp, or at the desk.": "طلب جه بالتليفون أو واتساب أو من على الاستقبال.",
     "What do they need?": "محتاج إيه؟",
     "Day they asked for": "اليوم اللي طلبه",
