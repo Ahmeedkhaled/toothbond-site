@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<!-- build 2026-12-23 02:30 doctor -->
+<!-- build 2026-12-23 02:38 doctor -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tooth Bond Dental Clinic | Cosmetic and restorative dentistry in Alexandria</title>
@@ -736,7 +736,12 @@ html[dir="rtl"] .fact-value.num, html[dir="rtl"] .book-direct a.num { text-align
   display: flex;
   align-items: center;
   gap: 10px;
+  transition: opacity .22s ease, transform .22s ease;
 }
+/* steps aside over the contact section and the footer, which carry the same
+   call and message actions, so it never covers their buttons */
+.floating-actions.is-tucked { opacity: 0; transform: translateY(12px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .floating-actions { transition: none; } }
 .fab {
   display: inline-grid;
   place-items: center;
@@ -1583,6 +1588,32 @@ html[dir="rtl"] .nav-toggle { order: -1; }
   }
 
   /* ---------- sticky header ---------- */
+  /* ---------- floating actions ----------
+     Tuck the call/Book pair away over the contact section and the footer: both
+     already offer the same actions, and the pair was landing on their buttons. */
+  function initFloatingActions() {
+    var bar = document.querySelector('.floating-actions');
+    if (!bar || !('IntersectionObserver' in window)) { return; }
+    var zones = [];
+    var loc = document.getElementById('location');
+    var foot = document.querySelector('.site-footer');
+    if (loc) { zones.push(loc); }
+    if (foot) { zones.push(foot); }
+    var on = [];
+    var apply = function () {
+      var tuck = false;
+      for (var i = 0; i < zones.length; i++) { if (on[i]) { tuck = true; } }
+      bar.classList.toggle('is-tucked', tuck);
+    };
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        for (var i = 0; i < zones.length; i++) { if (zones[i] === e.target) { on[i] = e.isIntersecting; } }
+      });
+      apply();
+    }, { threshold: 0 });
+    for (var i = 0; i < zones.length; i++) { io.observe(zones[i]); }
+  }
+
   function initSticky() {
     var header = document.getElementById('siteHeader');
     if (!header) { return; }
@@ -1985,6 +2016,7 @@ html[dir="rtl"] .nav-toggle { order: -1; }
     initPhotoSlots();
     initSticky();
     initNav();
+    initFloatingActions();
     initActiveNav();
     initReveal();
     initSignature();
