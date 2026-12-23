@@ -33,6 +33,7 @@
     patients: [],
     patient: null,
     patQuery: '',
+    admin: 'inventory',
     inv: [],
     payDay: '',
     extStaff: [],
@@ -206,7 +207,7 @@
     RT.pending = setTimeout(function () {
       RT.pending = null;
       if (document.querySelector('dialog[open]')) { return; }
-      if (['bookings', 'agenda', 'patients', 'day', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
+      if (['bookings', 'agenda', 'patients', 'day', 'admin', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
     }, 350);
   }
 
@@ -388,8 +389,7 @@
       if (isDoctor()) {
         tabs.push({ id: 'records', label: 'Clinic day', icon: 'month' });
         tabs.push({ id: 'archive', label: 'Archive', icon: 'folder' });
-        tabs.push({ id: 'waste', label: 'Waste', icon: 'money' });
-        tabs.push({ id: 'team', label: 'Team', icon: 'team' });
+        tabs.push({ id: 'admin', label: 'Admin', icon: 'money' });
       }
     }
     var bar = $('tabbar');
@@ -437,6 +437,7 @@
       else if (S.tab === 'inventory' && (isDoctor() || isAssistant())) { await viewInventory(main); }
       else if (S.tab === 'waste' && isDoctor()) { await viewWaste(main); }
       else if (S.tab === 'team' && isDoctor()) { await viewTeam(main); }
+      else if (S.tab === 'admin' && isDoctor()) { await viewAdmin(main); }
       window.TB_I18N.applyDom(main);
     } catch (err) {
       main.innerHTML = '<div class="card"><p class="error">' + esc(err.message) + '</p></div>';
@@ -2115,6 +2116,25 @@
       }
     });
     window.TB_I18N.applyDom(form);
+  }
+
+  /* ---------------- admin: stock, waste, team in one tab ---------------- */
+  async function viewAdmin(main) {
+    var which = S.admin || 'inventory';
+    if (which === 'waste') { await viewWaste(main); }
+    else if (which === 'team') { await viewTeam(main); }
+    else { which = 'inventory'; await viewInventory(main); }
+    var chips = [['inventory', T('Inventory')], ['waste', T('Waste')], ['team', T('Team')]];
+    main.insertAdjacentHTML('afterbegin',
+      '<div class="chips" style="margin-bottom:6px">' + chips.map(function (c) {
+        return '<button class="chip' + (which === c[0] ? ' is-on' : '') + '" type="button" data-admin="' + c[0] + '">' + esc(c[1]) + '</button>';
+      }).join('') + '</div>');
+    Array.prototype.forEach.call(main.querySelectorAll('[data-admin]'), function (b) {
+      b.addEventListener('click', function () {
+        S.admin = b.getAttribute('data-admin');
+        render();
+      });
+    });
   }
 
   /* ================= inventory (الجرد) — the doctor only ================= */

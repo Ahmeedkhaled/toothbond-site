@@ -634,6 +634,7 @@
     "External doctor · own cases and materials only": "دكتور خارجي · حالاته وماتيرياله فقط",
     "External doctor (own cases and materials only)": "دكتور خارجي (حالاته وماتيرياله فقط)",
     "Waste": "التهدير",
+    "Admin": "الإدارة",
     "Salary and shares": "الراتب والأنصبة",
     "Base salary in the month": "الراتب الأساسي في الشهر",
     "Target hours in the month": "ساعات الهدف في الشهر",
