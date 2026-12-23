@@ -93,6 +93,14 @@
     '{n} images could not be sent': '{n} صورة مابعتتش',
     'Download xray-watch.ps1': 'نزّل xray-watch.ps1',
     'Full name': 'الاسم بالكامل',
+    'Check the first batch by eye': 'بص على أول كام صورة بعينك',
+    'We do not know yet how NanoPix arranges its folders, so look at the first images and the patient each one landed on before you trust it.': 'لسه مش عارفين NanoPix بيرتب الفولدرات إزاي، فبص على أول كام صورة والمريض اللي اتحفظت عليه قبل ما تعتمد عليها.',
+    'The number in the file name and the folder point at two different patients. Pick the patient yourself.': 'الرقم اللي في اسم الصورة والفولدر بيقولوا مريضين مختلفين. اختار المريض بنفسك.',
+    'That number is used by more than one patient. Pick the patient yourself.': 'الرقم ده مستعمل لأكتر من مريض. اختار المريض بنفسك.',
+    'This patient has more than one visit. Pick the visit.': 'المريض ده له أكتر من زيارة. اختار الزيارة.',
+    'No visit is recorded for this patient yet. Add a case.': 'مفيش زيارة مسجلة للمريض ده لسه. اعمل حالة.',
+    'Pick the patient.': 'اختار المريض.',
+    'visit on {d}': 'زيارة {d}',
     'Phone': 'التليفون'
   };
   function T(s, v) {
@@ -490,7 +498,15 @@
       '<div class="xsub">' + esc(when(x.taken_at || x.created_at)) + ' · ' + esc(size(x.byte_size)) + '</div>' +
       (x.folder_key ? '<div class="xsub">' + esc(x.folder_key) + '</div>' : '') +
       (x.patient_name ? '<div class="xsub"><span class="pill pill-info">' + esc(x.patient_name) + '</span></div>' : '') +
+      (x.status === 'new' && x.reason ? '<div class="xsub" style="color:var(--warn);font-weight:600">' + esc(reasonText(x.reason)) + '</div>' : '') +
       '</div></div>';
+
+    if (x.visits && x.visits.length) {
+      html += '<div class="chips">' + x.visits.slice(0, 4).map(function (v) {
+        return '<button class="chip" type="button" data-assign="' + esc(x.id) + '" data-rec="' + esc(v.record_id) + '" data-name="' + esc(x.patient_name || '') + '">' +
+          esc(T('visit on {d}', { d: day(v.visit_date) })) + '</button>';
+      }).join('') + '</div>';
+    }
 
     if (sug.length) {
       html += '<div class="chips">' + sug.map(function (p, i) {
@@ -515,6 +531,14 @@
       '<button class="btn btn-ghost btn-sm" type="button" data-ignore="' + esc(x.id) + '">' + esc(T('Not a patient image')) + '</button>' +
       '</div></article>';
     return html;
+  }
+
+  function reasonText(r) {
+    if (r === 'conflict') { return T('The number in the file name and the folder point at two different patients. Pick the patient yourself.'); }
+    if (r === 'shared') { return T('That number is used by more than one patient. Pick the patient yourself.'); }
+    if (r === 'multi-visit') { return T('This patient has more than one visit. Pick the visit.'); }
+    if (r === 'no-visit') { return T('No visit is recorded for this patient yet. Add a case.'); }
+    return T('Pick the patient.');
   }
 
   function resultsHtml(id, list) {
@@ -566,9 +590,14 @@
   function render() {
     if (!S.me) { return; }
     var main = $('main');
-    var queue = S.items.length
+    var notice = (S.counts.filed || 0) < 20
+      ? '<div class="card card-tight" style="border-color:var(--gold-soft);background:#fffaf0">' +
+        '<div style="font-weight:700;font-size:.88rem;margin-bottom:3px">' + esc(T('Check the first batch by eye')) + '</div>' +
+        '<div class="tiny">' + esc(T('We do not know yet how NanoPix arranges its folders, so look at the first images and the patient each one landed on before you trust it.')) + '</div></div>'
+      : '';
+    var queue = notice + (S.items.length
       ? '<div class="section-title">' + esc(T('To file')) + ' (' + S.items.length + ')</div>' + S.items.map(queueItem).join('')
-      : '<div class="card"><div class="empty">' + esc(T('Nothing waiting. Every image is on a patient.')) + '</div></div>';
+      : '<div class="card"><div class="empty">' + esc(T('Nothing waiting. Every image is on a patient.')) + '</div></div>');
     main.innerHTML =
       '<div class="page-head"><div><h2>' + esc(T('X-rays')) + '</h2>' +
       '<div class="page-sub">' + esc(T('Images off the NanoPix sensor, filed on the patient they belong to.')) + '</div></div></div>' +
