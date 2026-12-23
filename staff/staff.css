@@ -293,3 +293,14 @@ html[dir="rtl"] .arch-chev { transform: scaleX(-1); }
 .net-amt{font-size:1.15rem;font-weight:800}
 .net-amt.is-clinic{color:var(--ok)}
 html[dir="rtl"] .calc-row, html[dir="rtl"] .hist-row, html[dir="rtl"] .pay-sub{text-align:right}
+
+/* ---------- today and tomorrow ---------- */
+.agenda-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.agenda-row:last-child{border-bottom:0}
+.agenda-row:first-child{padding-top:0}
+.agenda-time{font-weight:700;font-size:.88rem;min-width:78px;color:var(--ink)}
+.agenda-who{flex:1 1 140px;min-width:0}
+.agenda-actions{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.agenda-actions .btn{flex:1 1 auto}
+.pill-no_show{background:#eef0f3;color:var(--slate)}
+html[dir="rtl"] .agenda-row, html[dir="rtl"] .agenda-who{text-align:right}

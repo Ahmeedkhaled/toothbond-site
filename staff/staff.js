@@ -203,7 +203,7 @@
     RT.pending = setTimeout(function () {
       RT.pending = null;
       if (document.querySelector('dialog[open]')) { return; }
-      if (['bookings', 'day', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
+      if (['bookings', 'agenda', 'day', 'month', 'records', 'inventory', 'waste', 'extwork', 'extmat'].indexOf(S.tab) !== -1) { render(); }
     }, 350);
   }
 
@@ -372,7 +372,8 @@
       tabs = [{ id: 'extwork', label: 'My work', icon: 'day' },
         { id: 'extmat', label: 'Materials', icon: 'box' }];
     } else {
-      tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' }];
+      tabs = [{ id: 'bookings', label: 'Bookings', icon: 'inbox' },
+        { id: 'agenda', label: 'Today', icon: 'day' }];
       if (!isReception()) {
         tabs.push({ id: 'day', label: 'My day', icon: 'day' });
         tabs.push({ id: 'month', label: 'Month', icon: 'money' });
@@ -423,6 +424,7 @@
       if (isExternal()) {
         /* handled above */
       } else if (S.tab === 'bookings') { await viewBookings(main); }
+      else if (S.tab === 'agenda') { await viewAgenda(main); }
       else if (S.tab === 'day') { await viewDay(main); }
       else if (S.tab === 'month') { await viewMonth(main); }
       else if (S.tab === 'records' && isDoctor()) { await viewRecords(main); }
@@ -454,8 +456,10 @@
 
     main.innerHTML =
       '<div class="page-head"><div><h2>Bookings</h2>' +
-      '<div class="page-sub">Every request from the website lands here.</div></div>' +
-      (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" id="auditBtn">' + esc(T('History')) + '</button>' : '') + '</div>' +
+      '<div class="page-sub">Every request lands here: the website, WhatsApp, the phone, or someone at the desk.</div></div>' +
+      '<div style="display:flex;gap:8px">' +
+      (isDoctor() ? '<button class="btn btn-ghost btn-sm" type="button" id="auditBtn">' + esc(T('History')) + '</button>' : '') +
+      '<button class="btn btn-primary btn-sm" type="button" id="addBookingBtn">' + esc(T('Add a booking')) + '</button></div></div>' +
       '<div class="chips">' + chips.map(function (c) {
         return '<button class="chip' + (f === c[0] ? ' is-on' : '') + '" type="button" data-filter="' + c[0] + '">' +
           c[1] + ' <span style="opacity:.6">' + c[2] + '</span></button>';
@@ -465,6 +469,7 @@
         esc(f === 'new' ? T('New booking requests will appear the moment a patient sends the form.') : T('No bookings in this list.')) +
         '</div></div>');
 
+    $('addBookingBtn').addEventListener('click', function () { newBookingSheet(); });
     Array.prototype.forEach.call(main.querySelectorAll('[data-filter]'), function (b) {
       b.addEventListener('click', function () {
         S.filter = b.getAttribute('data-filter');
@@ -570,7 +575,9 @@
 
   function bookingCard(b) {
     var dayTxt = b.preferred_date ? dayLabel(b.preferred_date) : (b.preferred_day_text || '');
-    var statusText = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New') : b.status === 'confirmed' ? T('Confirmed') : T('Cancelled');
+    var statusText = b.status === 'done' ? T('Seen') : b.status === 'new' ? T('New')
+      : b.status === 'confirmed' ? T('Confirmed') : b.status === 'no_show' ? T('Did not come')
+        : T('Cancelled');
     var pill = '<span class="pill pill-' + esc(b.status) + '">' + esc(statusText) + '</span>';
     var waText = 'Hello ' + b.patient_name + ', this is Tooth Bond clinic about your appointment request.';
     var wa = 'https://wa.me/' + String(b.phone || '').replace(/[^\d]/g, '').replace(/^0/, '20') +
@@ -602,6 +609,165 @@
       '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' +
       '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' +
       actions.join('') + '</div></article>';
+  }
+
+  /* ---------------- a booking that did not come from the website ---------------- */
+  var SOURCE_LABEL = { website: 'Website', whatsapp: 'WhatsApp', phone: 'Phone call', walkin: 'Walk-in', instagram: 'Instagram' };
+  var SERVICES = ['Veneers', 'Composite bonding', 'Whitening', 'Implant', 'Gum treatment',
+    'Root canal or filling', 'Not sure, I need a check-up'];
+
+  function newBookingSheet() {
+    var today = todayISO();
+    var form = sheet(
+      '<h3>' + esc(T('Add a booking')) + '</h3>' +
+      '<p class="lede">' + esc(T('A request that came by phone, on WhatsApp, or at the desk.')) + '</p>' +
+      '<label class="field"><span>' + esc(T('Patient name')) + '</span>' +
+      '<input name="patient_name" type="text" maxlength="120" required></label>' +
+      '<label class="field"><span>' + esc(T('Phone')) + '</span>' +
+      '<input name="phone" type="tel" maxlength="40" required></label>' +
+      '<label class="field"><span>' + esc(T('What do they need?')) + '</span><select name="service">' +
+      SERVICES.map(function (x) { return '<option value="' + esc(x) + '">' + esc(T(x)) + '</option>'; }).join('') +
+      '</select></label>' +
+      '<div class="field-row"><label class="field"><span>' + esc(T('Day they asked for')) + '</span>' +
+      '<select name="preferred_date">' + dayOptions(today, 0, 90) + '</select></label>' +
+      '<label class="field"><span>' + esc(T('Time they asked for')) + '</span><select name="preferred_time">' +
+      ['Any time', 'Morning', 'Afternoon', 'Evening'].map(function (x) {
+        return '<option value="' + esc(x) + '">' + esc(T(x)) + '</option>';
+      }).join('') + '</select></label></div>' +
+      '<label class="field"><span>' + esc(T('Came from')) + '</span><select name="source">' +
+      ['whatsapp', 'phone', 'walkin', 'instagram', 'website'].map(function (k) {
+        return '<option value="' + k + '"' + (k === 'whatsapp' ? ' selected' : '') + '>' + esc(T(SOURCE_LABEL[k])) + '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="field"><span>' + esc(T('Note')) + '</span>' +
+      '<textarea name="notes" rows="2" maxlength="2000" placeholder="' + esc(T('What they said on the phone')) + '"></textarea></label>' +
+      '<p class="error" id="sheetErr"></p>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-block" type="button" data-close>' + esc(T('Cancel')) + '</button>' +
+      '<button class="btn btn-primary btn-block" type="submit">' + esc(T('Save')) + '</button></div>'
+    );
+    form.querySelector('[data-close]').addEventListener('click', closeSheet);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type="submit"]');
+      var name = form.elements.patient_name.value.trim();
+      var phone = form.elements.phone.value.trim();
+      if (!name) { form.querySelector('#sheetErr').textContent = T('Write the patient name.'); return; }
+      if (phone.length < 6) { form.querySelector('#sheetErr').textContent = T('Write a phone number.'); return; }
+      btn.disabled = true;
+      try {
+        var day = form.elements.preferred_date.value || null;
+        var rows = await api('tb_bookings', {
+          method: 'POST', prefer: 'return=representation',
+          body: {
+            patient_name: name,
+            phone: phone,
+            service: form.elements.service.value || null,
+            preferred_date: day,
+            preferred_day_text: day ? dayLabel(day) : null,
+            preferred_time: form.elements.preferred_time.value || null,
+            notes: form.elements.notes.value.trim() || null,
+            status: 'new',
+            source: form.elements.source.value
+          }
+        });
+        var row = rows && rows[0];
+        await audit('add', 'booking', row ? row.id : null,
+          name + ' · ' + T(SOURCE_LABEL[form.elements.source.value]) + (day ? ' · ' + dayLabel(day) : ''));
+        closeSheet();
+        toast(T('Booking added.'));
+        await render();
+      } catch (err) {
+        btn.disabled = false;
+        form.querySelector('#sheetErr').textContent = err.message;
+      }
+    });
+    window.TB_I18N.applyDom(form);
+  }
+
+  /* ---------------- today and tomorrow ---------------- */
+  var TIME_ORDER = { Morning: 0, Afternoon: 1, Evening: 2, 'Any time': 3 };
+
+  function agendaLine(b, withActions) {
+    var time = b.preferred_time ? T(b.preferred_time) : T('Any time');
+    var wa = waLink(b.phone, 'Hello ' + b.patient_name + ', this is Tooth Bond clinic about your appointment.');
+    var actions = '';
+    if (withActions) {
+      actions = '<div class="agenda-actions">' +
+        '<a class="btn btn-ghost btn-sm" href="tel:' + esc(b.phone) + '">' + esc(T('Call')) + '</a>' +
+        '<a class="btn btn-ghost btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(T('WhatsApp')) + '</a>' +
+        (b.status === 'confirmed'
+          ? '<button class="btn btn-primary btn-sm" type="button" data-opencase="' + esc(b.id) + '">' + esc(T('Open a case')) + '</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-noshow="' + esc(b.id) + '">' + esc(T('Did not come')) + '</button>'
+          : '<button class="btn btn-gold btn-sm" type="button" data-confirm="' + esc(b.id) + '">' + esc(T('Confirm')) + '</button>') +
+        '</div>';
+    }
+    return '<div class="agenda-row">' +
+      '<div class="agenda-time num">' + esc(time) + '</div>' +
+      '<div class="agenda-who"><div class="who-name">' + esc(b.patient_name) + '</div>' +
+      '<div class="muted">' + esc(b.service ? T(b.service) : T('Check-up')) +
+      (b.source && b.source !== 'website' ? ' · ' + esc(T(SOURCE_LABEL[b.source] || b.source)) : '') +
+      (b.status === 'new' ? ' · ' + esc(T('not confirmed yet')) : '') + '</div></div>' +
+      actions + '</div>';
+  }
+
+  async function viewAgenda(main) {
+    var today = todayISO();
+    var tomorrow = new Date(new Date().getTime() + 86400000);
+    var tomorrowISO = tomorrow.getFullYear() + '-' + String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + String(tomorrow.getDate()).padStart(2, '0');
+    var rows = (await api('tb_bookings?select=*&status=in.(new,confirmed)&order=preferred_date.asc&limit=200')) || [];
+    S.bookings = rows;
+    var sortDay = function (a, b) {
+      var ta = TIME_ORDER[a.preferred_time] != null ? TIME_ORDER[a.preferred_time] : 3;
+      var tb = TIME_ORDER[b.preferred_time] != null ? TIME_ORDER[b.preferred_time] : 3;
+      if (ta !== tb) { return ta - tb; }
+      return String(a.patient_name).localeCompare(String(b.patient_name));
+    };
+    var todays = rows.filter(function (b) { return b.preferred_date === today; }).sort(sortDay);
+    var tomorrows = rows.filter(function (b) { return b.preferred_date === tomorrowISO; }).sort(sortDay);
+    var undated = rows.filter(function (b) { return !b.preferred_date; });
+    var later = rows.filter(function (b) { return b.preferred_date && b.preferred_date > tomorrowISO; }).sort(sortDay);
+
+    main.innerHTML =
+      '<div class="page-head"><div><h2>' + esc(T('Today')) + '</h2>' +
+      '<div class="page-sub">' + esc(dayLabel(today)) + ' · ' + esc(T('who is coming, in the order of the day')) + '</div></div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="agendaAdd">' + esc(T('Add a booking')) + '</button></div>' +
+      '<div class="stat-grid" style="margin-bottom:14px">' +
+      stat(T('Today'), todays.length) + stat(T('Tomorrow'), tomorrows.length) +
+      stat(T('Not confirmed'), rows.filter(function (b) { return b.status === 'new'; }).length) +
+      stat(T('Later'), later.length) + '</div>' +
+      '<div class="section-title">' + esc(T('Today')) + ' · ' + esc(dayLabel(today)) + '</div>' +
+      (todays.length ? '<div class="card">' + todays.map(function (b) { return agendaLine(b, true); }).join('') + '</div>'
+        : '<div class="card"><div class="empty">' + esc(T('Nobody booked for today yet.')) + '</div></div>') +
+      '<div class="section-title">' + esc(T('Tomorrow')) + ' · ' + esc(dayLabel(tomorrowISO)) + '</div>' +
+      (tomorrows.length ? '<div class="card">' + tomorrows.map(function (b) { return agendaLine(b, true); }).join('') + '</div>'
+        : '<div class="card"><div class="empty">' + esc(T('Nobody booked for tomorrow yet.')) + '</div></div>') +
+      (undated.length ? '<div class="section-title">' + esc(T('No day set')) + '</div><div class="card">' +
+        undated.map(function (b) { return agendaLine(b, true); }).join('') + '</div>' : '') +
+      (later.length ? '<div class="section-title">' + esc(T('Later')) + '</div><div class="card">' +
+        later.map(function (b) { return agendaLine(b, true); }).join('') + '</div>' : '');
+
+    $('agendaAdd').addEventListener('click', function () { newBookingSheet(); });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-opencase]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var b = rows.filter(function (x) { return x.id === btn.getAttribute('data-opencase'); })[0];
+        if (b) { recordSheet(null, b); }
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-noshow]'), function (btn) {
+      btn.addEventListener('click', async function () {
+        var id = btn.getAttribute('data-noshow');
+        var b = rows.filter(function (x) { return x.id === id; })[0];
+        btn.disabled = true;
+        try {
+          await api('tb_bookings?id=eq.' + id, { method: 'PATCH', prefer: 'return=minimal', body: { status: 'no_show' } });
+          await audit('no_show', 'booking', id, b ? b.patient_name + ' · ' + (b.preferred_date || '') : '');
+          toast(T('Marked as did not come.'));
+          await render();
+        } catch (err) { btn.disabled = false; toast(err.message); }
+      });
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-confirm]'), function (btn) {
+      btn.addEventListener('click', function () { confirmSheet(btn.getAttribute('data-confirm')); });
+    });
   }
 
   /* ---------------- editing and confirming a request ---------------- */
@@ -2282,6 +2448,8 @@
     cancel: 'Cancelled a request',
     delete: 'Deleted a request',
     edit: 'Changed the time of a request',
+    add: 'Added a booking',
+    no_show: 'Marked a patient as did not come',
     pay_add: 'Added money to a salary',
     pay_deduct: 'Deducted money from a salary'
   };
