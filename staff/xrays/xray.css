@@ -79,6 +79,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
 .xmeta{min-width:0;flex:1}
 .xname{font-weight:700;font-size:.9rem;word-break:break-all}
 .xsub{font-size:.78rem;color:var(--slate-soft);margin-top:2px;word-break:break-word}
+.ltr{direction:ltr;unicode-bidi:isolate;text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:7px 11px;font-size:.82rem;
   cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

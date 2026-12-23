@@ -486,7 +486,7 @@
   }
 
   function queueItem(x) {
-    var sug = S.suggest[x.folder_key] || [];
+    var sug = x.reason === 'conflict' ? [] : (S.suggest[x.folder_key] || []);
     var res = S.results[x.id];
     var sameFolder = S.items.filter(function (y) { return y.folder_key && y.folder_key === x.folder_key; }).length;
     var html =
@@ -494,9 +494,9 @@
       '<button class="thumb" type="button" data-zoom="' + esc(x.url || '') + '">' +
       (x.url ? '<img src="' + esc(x.url) + '" alt="">' : '<span class="tiny">' + esc(T('No preview')) + '</span>') +
       '</button><div class="xmeta">' +
-      '<div class="xname">' + esc(x.file_name) + '</div>' +
+      '<div class="xname ltr">' + esc(x.file_name) + '</div>' +
       '<div class="xsub">' + esc(when(x.taken_at || x.created_at)) + ' · ' + esc(size(x.byte_size)) + '</div>' +
-      (x.folder_key ? '<div class="xsub">' + esc(x.folder_key) + '</div>' : '') +
+      (x.folder_key ? '<div class="xsub ltr">' + esc(x.folder_key) + '</div>' : '') +
       (x.patient_name ? '<div class="xsub"><span class="pill pill-info">' + esc(x.patient_name) + '</span></div>' : '') +
       (x.status === 'new' && x.reason ? '<div class="xsub" style="color:var(--warn);font-weight:600">' + esc(reasonText(x.reason)) + '</div>' : '') +
       '</div></div>';
