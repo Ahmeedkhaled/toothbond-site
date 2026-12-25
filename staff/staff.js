@@ -253,11 +253,156 @@
     ws.onmessage = function (ev) {
       var msg;
       try { msg = JSON.parse(ev.data); } catch (e) { return; }
-      if (msg.event === 'postgres_changes') { rtRefresh(); return; }
+      if (msg.event === 'postgres_changes') {
+        var pl = msg.payload || {};
+        var rec = pl.record || (pl.data && pl.data.record) || null;
+        var tbl = pl.table || (pl.data && pl.data.table) || '';
+        var kind = pl.type || (pl.data && pl.data.type) || '';
+        if (tbl === 'tb_bookings' && kind === 'INSERT' && rec) { newBookingArrived(rec); }
+        rtRefresh();
+        return;
+      }
       if (msg.event === 'phx_error' || msg.event === 'phx_close') { rtScheduleReconnect(); }
     };
     ws.onclose = function () { if (RT.ping) { clearInterval(RT.ping); RT.ping = null; } rtScheduleReconnect(); };
     ws.onerror = function () {};
+  }
+
+  /* ---------------- a new booking arrives ----------------
+     He asked to be told, not to have to look. Three things happen together: a short chime, a
+     browser notification when the device allows it, and a bar across the top of the staff
+     area that names the patient, the treatment and who booked it. Only a booking that was not
+     there before rings: the ids already known when the page loaded are remembered, so a
+     redraw or a reconnect never repeats one. External doctors get none of this - they do not
+     answer the clinic's phone and cannot see the clinic's inbox. */
+  var SEEN_BOOKINGS = {};
+  var lastAlertAt = 0;
+
+  function seedSeenBookings() {
+    return api('tb_bookings?select=id&limit=500').then(function (rows) {
+      (rows || []).forEach(function (r) { SEEN_BOOKINGS[r.id] = 1; });
+    }).catch(function () {});
+  }
+
+  function newBookingArrived(b) {
+    if (!b || !b.id || SEEN_BOOKINGS[b.id]) { return; }
+    SEEN_BOOKINGS[b.id] = 1;
+    if (isExternal()) { return; }
+    /* A burst of requests - a queue catching up after a reconnect - rings once, not ten times. */
+    var now = Date.now();
+    var ring = (now - lastAlertAt) > 4000;
+    if (ring) { lastAlertAt = now; }
+    showBookingBar(b, ring);
+    if (ring) { chime(); notifyBooking(b); }
+  }
+
+  function bookingAlertLine(b) {
+    var bits = [];
+    if (b.service) { bits.push(svcLabel(b.service)); }
+    if (b.booked_by_name) { bits.push(bookedByLabel(b)); }
+    return bits.join(' · ');
+  }
+
+  function showBookingBar(b, ring) {
+    var bar = document.getElementById('bookingAlert');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'bookingAlert';
+      bar.className = 'booking-alert';
+      document.body.appendChild(bar);
+    }
+    bar.innerHTML =
+      '<div class="ba-dot' + (ring ? ' is-ringing' : '') + '"></div>' +
+      '<div class="ba-body"><div class="ba-title">' + esc(T('New booking request')) + '</div>' +
+      '<div class="ba-who">' + esc(b.patient_name || '') + '</div>' +
+      '<div class="ba-meta">' + esc(bookingAlertLine(b)) + '</div></div>' +
+      '<button class="ba-open" type="button">' + esc(T('Open')) + '</button>' +
+      '<button class="ba-x" type="button" aria-label="' + esc(T('Close')) + '">&times;</button>';
+    bar.hidden = false;
+    bar.classList.add('is-on');
+    bar.querySelector('.ba-open').addEventListener('click', function () {
+      hideBookingBar();
+      S.tab = 'bookings'; S.filter = 'new';
+      renderTabs(); render();
+    });
+    bar.querySelector('.ba-x').addEventListener('click', hideBookingBar);
+    window.TB_I18N.applyDom(bar);
+    clearTimeout(showBookingBar.t);
+    showBookingBar.t = setTimeout(hideBookingBar, 45000);
+  }
+
+  function hideBookingBar() {
+    var bar = document.getElementById('bookingAlert');
+    if (!bar) { return; }
+    bar.classList.remove('is-on');
+    setTimeout(function () { if (bar && !bar.classList.contains('is-on')) { bar.hidden = true; } }, 220);
+  }
+
+  /* Two short notes on the Web Audio API: no file to download, no asset to cache, and it works
+     on a phone that has the page open. A browser that blocks sound until a tap has happened
+     simply stays silent; nothing breaks. */
+  function chime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { return; }
+      if (!chime.ctx) { chime.ctx = new AC(); }
+      var ctx = chime.ctx;
+      if (ctx.state === 'suspended') { ctx.resume(); }
+      [880, 1174].forEach(function (f, i) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f;
+        var t0 = ctx.currentTime + i * 0.16;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.24);
+      });
+    } catch (e) {}
+  }
+
+  function notifyBooking(b) {
+    try {
+      if (!('Notification' in window)) { return; }
+      if (Notification.permission === 'granted') {
+        var n = new Notification(T('New booking request'), {
+          body: (b.patient_name || '') + (bookingAlertLine(b) ? ' · ' + bookingAlertLine(b) : ''),
+          tag: b.id, icon: '../favicon-tb.png', badge: '../favicon-tb.png'
+        });
+        n.onclick = function () { try { window.focus(); } catch (e) {} n.close(); };
+      } else if (Notification.permission === 'default' && !askedForAlerts()) {
+        showAlertPrompt();
+      }
+    } catch (e) {}
+  }
+
+  function askedForAlerts() {
+    try { return localStorage.getItem('tb_alerts_asked') === '1'; } catch (e) { return true; }
+  }
+
+  /* Asked once per device, from a bar that never blocks the page: the browser only grants
+     this from a real tap, and a refusal is remembered so it is never asked again. */
+  function showAlertPrompt() {
+    if (document.getElementById('alertPrompt')) { return; }
+    var el = document.createElement('div');
+    el.id = 'alertPrompt';
+    el.className = 'alert-prompt';
+    el.innerHTML = '<div>' + esc(T('Turn on alerts, so a new booking rings here and on this device.')) + '</div>' +
+      '<div class="ap-actions"><button class="btn btn-primary btn-sm" type="button" id="apYes">' + esc(T('Turn on')) + '</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="apNo">' + esc(T('Not now')) + '</button></div>';
+    document.body.appendChild(el);
+    window.TB_I18N.applyDom(el);
+    document.getElementById('apYes').addEventListener('click', function () {
+      try { localStorage.setItem('tb_alerts_asked', '1'); } catch (e) {}
+      el.remove();
+      try { Notification.requestPermission(); } catch (e) {}
+    });
+    document.getElementById('apNo').addEventListener('click', function () {
+      try { localStorage.setItem('tb_alerts_asked', '1'); } catch (e) {}
+      el.remove();
+    });
   }
 
   /* ---------------- data ---------------- */
@@ -323,7 +468,9 @@
       await render();
       /* A temporary password has to be replaced before anything else happens. */
       if (S.me.must_change_password) { accountSheet(true); }
-      rtConnect();
+      /* Everything already in the inbox is known before we start listening, so only a booking
+         that arrives now can ring. */
+      seedSeenBookings().then(rtConnect);
     } catch (err) {
       signOut(true);
       $('loginError').textContent = err.message || 'Please sign in again.';
@@ -3694,7 +3841,7 @@
         /* Same rule as boot: a temporary password cannot be used to browse. This path is the
            one a person actually takes on their first sign-in. */
         if (S.me.must_change_password) { accountSheet(true); }
-        rtConnect();
+        seedSeenBookings().then(rtConnect);
       } catch (e2) {
         err.textContent = e2.message || 'Could not sign in.';
         $('loginView').hidden = false;

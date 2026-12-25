@@ -370,3 +370,26 @@ html[dir="rtl"] .pat-row,html[dir="rtl"] .pat-side{text-align:right}
 /* The outside doctor has two stamps, not three: each one gets the card's full width, so the
    labels never wrap to three lines. */
 .stamp-grid-2 { grid-template-columns: 1fr; }
+
+/* ---------- a new booking arrives ---------- */
+.booking-alert{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-14px);
+  z-index:70;display:flex;align-items:center;gap:12px;width:calc(100% - 24px);max-width:520px;
+  background:#fff;border:1px solid var(--line-strong);border-radius:16px;padding:12px 14px;
+  box-shadow:0 18px 44px rgba(4,12,22,.28);opacity:0;transition:opacity .2s,transform .2s}
+.booking-alert.is-on{opacity:1;transform:translate(-50%,0)}
+.booking-alert[hidden]{display:none}
+.ba-dot{width:10px;height:10px;border-radius:50%;background:var(--gold);flex:none}
+.ba-dot.is-ringing{animation:baPulse 1s ease-out 3}
+@keyframes baPulse{0%{box-shadow:0 0 0 0 rgba(168,133,60,.55)}100%{box-shadow:0 0 0 14px rgba(168,133,60,0)}}
+.ba-body{flex:1;min-width:0}
+.ba-title{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.ba-who{font-weight:700;font-size:1rem;margin-top:1px}
+.ba-meta{font-size:.82rem;color:var(--slate)}
+.ba-open{flex:none;border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:8px 14px;
+  font-weight:650;font-size:.86rem;cursor:pointer;color:var(--ink)}
+.ba-x{flex:none;border:0;background:transparent;font-size:1.4rem;line-height:1;color:var(--slate-soft);cursor:pointer;padding:2px 4px}
+.alert-prompt{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:65;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;
+  width:calc(100% - 24px);max-width:520px;background:var(--info-soft);border:1px solid #d5e5f4;
+  border-radius:14px;padding:12px 14px;font-size:.86rem;color:#1c4a72;box-shadow:0 12px 30px rgba(4,12,22,.18)}
+.alert-prompt .ap-actions{display:flex;gap:8px}
