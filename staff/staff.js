@@ -3591,6 +3591,15 @@
   }
 
   function accountSheet(forced) {
+    if (forced) {
+      /* Escape closes a dialog by default. A temporary password has to be replaced, so this
+         one stays open until it is. */
+      var dlg = $('sheet');
+      var stop = function (e) { e.preventDefault(); };
+      dlg.addEventListener('cancel', stop);
+      var drop = function () { dlg.removeEventListener('cancel', stop); dlg.removeEventListener('close', drop); };
+      dlg.addEventListener('close', drop);
+    }
     var form = sheet(
       '<h3>' + esc(forced ? T('Choose a new password') : S.me.full_name) + '</h3>' +
       '<p class="lede">' + esc(forced
@@ -3682,6 +3691,9 @@
         S.settings = (await api('tb_settings?select=*&id=eq.1'))[0] || null;
         renderTabs();
         await render();
+        /* Same rule as boot: a temporary password cannot be used to browse. This path is the
+           one a person actually takes on their first sign-in. */
+        if (S.me.must_change_password) { accountSheet(true); }
         rtConnect();
       } catch (e2) {
         err.textContent = e2.message || 'Could not sign in.';
