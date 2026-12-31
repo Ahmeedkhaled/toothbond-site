@@ -233,7 +233,7 @@
     "Anything we should know?": "هل هناك ما يجب أن نعرفه؟",
     "optional": "اختياري",
     "Request appointment": "اطلب الموعد",
-    "Pressing the button sends your request to the clinic straight away, and opens WhatsApp with the same details already written. Sending the WhatsApp message is an extra step, not the request itself. Your appointment is confirmed only when we reply with a time. If WhatsApp will not open, call": "الضغط على الزر بيبعت طلبك للعيادة على طول، وبيفتح واتساب وبياناتك مكتوبة. رسالة واتساب خطوة زيادة، مش هي الطلب نفسه. الموعد بيتأكد بس لما نرد عليك بوقت. ولو واتساب مش فتح، اتصل على",
+    "If WhatsApp does not open, call": "ولو واتساب مش فتح، اتصل على",
     "Your request has been sent": "تم إرسال طلبك",
     "WhatsApp should have opened in a new tab with your details already written. Press send there so we can reach you.": "كان يجب أن يُفتح واتساب في نافذة جديدة وبياناتك مكتوبة بالفعل. اضغط إرسال هناك حتى نتمكن من الوصول إليك.",
     "Send on WhatsApp": "أرسل على واتساب",
@@ -524,8 +524,8 @@
     "Yesterday": "أمس",
 
     /* ---------- the notice at the form ---------- */
-    "Sending this form sends your request to the clinic right away. WhatsApp is a separate message you send after.": "إرسال هذا النموذج يوصل طلبك إلى العيادة فورًا. واتساب رسالة منفصلة ترسلها بعد ذلك.",
-    "Your request is received, not yet confirmed. The clinic replies with a time.": "طلبك يصل إلى العيادة، ولم يُؤكَّد بعد. العيادة ترد عليك بموعد.",
+    "Sending this form sends your request to the clinic right away. WhatsApp is a separate message you send after.": "لما تدوس الزر، طلبك بيوصل للعيادة على طول. رسالة واتساب حاجة منفصلة بتبعتها بعد كده.",
+    "Your request is received, not yet confirmed. The clinic replies with a time.": "طلبك وصل، بس لسه مش مؤكد. العيادة بترد عليك بوقت.",
     "Pain, a tooth that chipped, a previous treatment": "ألم، سنّة مكسورة، علاج سابق",
     "01X XXXX XXXX": "01X XXXX XXXX",
     /* ---------- roles, history, lock ---------- */
