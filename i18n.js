@@ -233,7 +233,7 @@
     "Anything we should know?": "هل هناك ما يجب أن نعرفه؟",
     "optional": "اختياري",
     "Request appointment": "اطلب الموعد",
-    "If WhatsApp does not open, call": "ولو واتساب مش فتح، اتصل على",
+    "Your request has already reached the clinic either way. If WhatsApp does not open, call": "طلبك وصل العيادة في الحالتين. ولو واتساب مش فتح، اتصل على",
     "Your request has been sent": "تم إرسال طلبك",
     "WhatsApp should have opened in a new tab with your details already written. Press send there so we can reach you.": "كان يجب أن يُفتح واتساب في نافذة جديدة وبياناتك مكتوبة بالفعل. اضغط إرسال هناك حتى نتمكن من الوصول إليك.",
     "Send on WhatsApp": "أرسل على واتساب",
