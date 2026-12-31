@@ -205,7 +205,7 @@
 
     /* ---------- booking ---------- */
     "Request an appointment.": "اطلب موعدًا.",
-    "Send us your name, number and what you need. We reply by phone or WhatsApp with the earliest time that fits, usually the same day. Nothing is booked until you hear back from us.": "أرسل لنا اسمك ورقمك وما تحتاجه. نرد بالهاتف أو واتساب بأقرب وقت مناسب، غالبًا في اليوم نفسه. لا يُحجز شيء حتى يصلك ردّنا.",
+    "Send us your name, number and what you need. We reply by phone or WhatsApp with the earliest time that fits, usually the same day. Nothing is confirmed until we reply with a time.": "ابعتلنا اسمك ورقمك ومحتاج إيه. بنرد بالتليفون أو واتساب بأقرب وقت يناسب، غالبًا في نفس اليوم. الموعد بيتأكد بس لما نرد عليك بوقت.",
     "One consultation, then a written plan": "استشارة واحدة ثم خطة مكتوبة",
     "Arabic or English, whichever you prefer": "العربية أو الإنجليزية، كما تفضّل",
     "Tell us if it hurts, we keep slots for that": "أخبرنا إن كان هناك ألم، فنحتفظ بمواعيد لذلك",
@@ -233,7 +233,7 @@
     "Anything we should know?": "هل هناك ما يجب أن نعرفه؟",
     "optional": "اختياري",
     "Request appointment": "اطلب الموعد",
-    "Pressing the button opens WhatsApp with your details already written. Send the message there and we reply with a time. Nothing is booked until you hear back. If WhatsApp will not open, call": "الضغط على الزر يفتح واتساب وبياناتك مكتوبة بالفعل. أرسل الرسالة من هناك ونرد عليك بموعد. لا يُحجز شيء حتى يصلك ردّنا. وإن لم يُفتح واتساب، اتصل على",
+    "Pressing the button sends your request to the clinic straight away, and opens WhatsApp with the same details already written. Sending the WhatsApp message is an extra step, not the request itself. Your appointment is confirmed only when we reply with a time. If WhatsApp will not open, call": "الضغط على الزر بيبعت طلبك للعيادة على طول، وبيفتح واتساب وبياناتك مكتوبة. رسالة واتساب خطوة زيادة، مش هي الطلب نفسه. الموعد بيتأكد بس لما نرد عليك بوقت. ولو واتساب مش فتح، اتصل على",
     "Your request has been sent": "تم إرسال طلبك",
     "WhatsApp should have opened in a new tab with your details already written. Press send there so we can reach you.": "كان يجب أن يُفتح واتساب في نافذة جديدة وبياناتك مكتوبة بالفعل. اضغط إرسال هناك حتى نتمكن من الوصول إليك.",
     "Send on WhatsApp": "أرسل على واتساب",
